@@ -184,7 +184,7 @@ export default function TelemetryCharts({ primary, comparison, deltaSeries, samp
         <div className="chart-panel">
           <div className="chart-header">
             <span>Delta vs {comparison?.driver?.id || '--'} (s)</span>
-            <span style={{ color: dSample <= 0 ? 'var(--emerald-text)' : 'var(--f1-red)', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+            <span style={{ color: dSample <= 0 ? 'var(--emerald-text)' : 'var(--f1-red-text)', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
               {dSample > 0 ? `+${dSample.toFixed(3)}s` : `${dSample.toFixed(3)}s`}
             </span>
           </div>
@@ -222,7 +222,7 @@ export default function TelemetryCharts({ primary, comparison, deltaSeries, samp
           <span style={{ fontFamily: 'var(--font-mono)' }}>
             <strong style={{ color: 'var(--emerald-text)' }}>THR {pSample.throttle}%</strong>
             {' · '}
-            <strong style={{ color: 'var(--f1-red)' }}>BRK {pSample.brake}%</strong>
+            <strong style={{ color: 'var(--f1-red-text)' }}>BRK {pSample.brake}%</strong>
           </span>
         </div>
         <svg
