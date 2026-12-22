@@ -229,6 +229,7 @@ export default function TrackScene3D({
   colorMode = 'speed',
   cameraPreset = 'overview',
   trackView = false,
+  theme = 'dark',
 }) {
   const containerRef = useRef(null);
   const carsRef = useRef({ primaryCar: null, compareCar: null, ringMesh: null, centeredPts: [] });
@@ -242,8 +243,9 @@ export default function TrackScene3D({
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 440;
 
+    const isLight = theme === 'light';
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x090b0f, 0.0055);
+    scene.fog = new THREE.FogExp2(isLight ? 0xeef1f5 : 0x090b0f, 0.0055);
 
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 500);
     camera.position.set(0, 42, 52);
@@ -265,7 +267,10 @@ export default function TrackScene3D({
     if (trackView) {
       const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(140, 140),
-        new THREE.MeshStandardMaterial({ color: 0x0d1b16, roughness: 0.95 })
+        new THREE.MeshStandardMaterial({
+          color: isLight ? 0xdbe3dc : 0x0d1b16,
+          roughness: 0.95,
+        })
       );
       ground.rotation.x = -Math.PI / 2;
       ground.position.y = -0.75;
@@ -275,8 +280,8 @@ export default function TrackScene3D({
     const grid = new THREE.GridHelper(
       100,
       32,
-      trackView ? 0x1e3a2f : 0x263248,
-      trackView ? 0x13261f : 0x151c28
+      isLight ? 0xb8c2cc : trackView ? 0x1e3a2f : 0x263248,
+      isLight ? 0xcfd6de : trackView ? 0x13261f : 0x151c28
     );
     grid.position.y = -0.72;
     scene.add(grid);
@@ -415,7 +420,7 @@ export default function TrackScene3D({
       controls.dispose();
       renderer.dispose();
     };
-  }, [primary, comparison, colorMode, trackView]);
+  }, [primary, comparison, colorMode, trackView, theme]);
 
   // Update 3D F1 car positions & heading along the spline
   useEffect(() => {

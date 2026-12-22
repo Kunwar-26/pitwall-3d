@@ -40,6 +40,26 @@ app.get('/api/circuits/:id/telemetry', (req, res) => {
   const primary = generateDriverTelemetry(circuit, primaryDriver);
   const comparison = generateDriverTelemetry(circuit, compareDriver);
 
+  const allLaps = DRIVERS.map((d) => {
+    const t = d.id === primaryDriver.id ? primary : d.id === compareDriver.id ? comparison : generateDriverTelemetry(circuit, d);
+    return {
+      id: d.id,
+      name: d.name,
+      team: d.team,
+      color: d.color,
+      lapTimeSec: t.lapTimeSec,
+      lapTimeFormatted: t.lapTimeFormatted,
+      maxSpeed: t.maxSpeed,
+    };
+  }).sort((a, b) => a.lapTimeSec - b.lapTimeSec);
+
+  const fastestSec = allLaps[0]?.lapTimeSec || 0;
+  const standings = allLaps.map((entry, idx) => ({
+    ...entry,
+    pos: idx + 1,
+    gapSec: Number((entry.lapTimeSec - fastestSec).toFixed(3)),
+  }));
+
   const deltaSeries = primary.samples.map((s, idx) => ({
     distanceM: s.distanceM,
     deltaSec: Number((s.timeSec - comparison.samples[idx].timeSec).toFixed(3)),
@@ -50,6 +70,7 @@ app.get('/api/circuits/:id/telemetry', (req, res) => {
     primary,
     comparison,
     deltaSeries,
+    standings,
   });
 });
 

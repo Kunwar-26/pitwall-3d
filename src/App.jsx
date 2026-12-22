@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import TrackScene3D from './components/TrackScene3D.jsx';
-import TelemetryCharts from './components/TelemetryCharts.jsx';
+import TelemetryCharts, { GForceCircle } from './components/TelemetryCharts.jsx';
 
 export default function App() {
   const [circuits, setCircuits] = useState([]);
@@ -18,6 +18,7 @@ export default function App() {
   const [colorMode, setColorMode] = useState('speed');
   const [cameraPreset, setCameraPreset] = useState('overview');
   const [trackView, setTrackView] = useState(true);
+  const [theme, setTheme] = useState('dark');
 
   useEffect(() => {
     fetch('/api/circuits')
@@ -61,14 +62,13 @@ export default function App() {
   const primary = telemetry?.primary;
   const comparison = telemetry?.comparison;
   const currentSample = primary?.samples?.[sampleIndex];
-  const currentDelta = telemetry?.deltaSeries?.[sampleIndex]?.deltaSec ?? 0;
+  const standings = telemetry?.standings || [];
 
-  // RPM shift-light bar (12 LEDs: 9000 -> 12500 RPM)
   const rpmRatio = currentSample ? Math.max(0, Math.min(1, (currentSample.rpm - 9000) / 3500)) : 0;
   const activeLeds = Math.round(rpmRatio * 12);
 
   return (
-    <div className="pitwall-shell">
+    <div className="pitwall-shell" data-theme={theme}>
       <header className="broadcast-bar">
         <div className="brand-lockup">
           <div className="f1-slash">
@@ -77,7 +77,7 @@ export default function App() {
           </div>
           <div className="session-tag">
             <span className="session-dot" />
-            Pit-Wall Telemetry
+            Broadcast &amp; Garage Telemetry
           </div>
         </div>
 
@@ -122,6 +122,14 @@ export default function App() {
               <option value="inputs">Throttle / Brake</option>
             </select>
           </div>
+
+          <button
+            className="theme-btn"
+            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            aria-label="Toggle Daylight FIA Sheet theme"
+          >
+            {theme === 'dark' ? 'Daylight Sheet' : 'Night Race'}
+          </button>
         </div>
       </header>
 
@@ -131,8 +139,44 @@ export default function App() {
         </div>
       )}
 
-      <main className="pitwall-grid">
-        {/* Left: 3D Spatial Circuit Stage */}
+      <main className="broadcast-grid">
+        {/* Left: Live Timing Tower */}
+        <aside className="tower-pane">
+          <div className="tower-header">
+            <span>Timing Tower</span>
+            <span className="tower-hint">Click to focus</span>
+          </div>
+          <div className="tower-list">
+            {standings.map((row) => {
+              const isPrimary = row.id === driver1;
+              const isCompare = row.id === driver2;
+              return (
+                <button
+                  key={row.id}
+                  className={`tower-row ${isPrimary ? 'is-primary' : ''}`}
+                  onClick={() => setDriver1(row.id)}
+                >
+                  <span className="tower-pos">{row.pos}</span>
+                  <span className="tower-pip" style={{ background: row.color }} />
+                  <div>
+                    <div className="tower-driver">
+                      <span>{row.id}</span>
+                      {isPrimary && <span className="tower-tag">P1</span>}
+                      {isCompare && <span className="tower-tag">CMP</span>}
+                    </div>
+                    <div className="tower-team">{row.team}</div>
+                  </div>
+                  <div>
+                    <div className="tower-time">{row.lapTimeFormatted}</div>
+                    <div className="tower-gap">{row.gapSec === 0 ? 'LEADER' : `+${row.gapSec.toFixed(3)}s`}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+
+        {/* Center: 3D Circuit Stage + Floating Telemetry Pod */}
         <section className="stage-pane">
           <div className="stage-hud-top">
             <div className="circuit-chip">
@@ -178,20 +222,72 @@ export default function App() {
             </div>
           </div>
 
-          {loading ? (
-            <div className="canvas-wrap" style={{ display: 'grid', placeItems: 'center', color: '#7f8796', fontFamily: 'var(--font-mono)' }}>
-              LOADING 3D TELEMETRY...
+          <div className="canvas-stage-wrap">
+            {loading ? (
+              <div className="canvas-wrap" style={{ display: 'grid', placeItems: 'center', color: 'var(--muted)', fontFamily: 'var(--font-mono)' }}>
+                Loading 3D telemetry...
+              </div>
+            ) : (
+              <TrackScene3D
+                primary={primary}
+                comparison={comparison}
+                sampleIndex={sampleIndex}
+                colorMode={colorMode}
+                cameraPreset={cameraPreset}
+                trackView={trackView}
+                theme={theme}
+              />
+            )}
+
+            {/* Floating Broadcast Telemetry Pod */}
+            <div className="telemetry-pod">
+              <div>
+                <div>
+                  <span className="pod-speed">{currentSample ? currentSample.speed : '--'}</span>
+                  <span className="pod-unit">km/h</span>
+                </div>
+                <div className="rpm-leds" aria-label="RPM shift lights">
+                  {Array.from({ length: 12 }).map((_, i) => {
+                    const lit = i < activeLeds;
+                    const ledColor = i < 4 ? '#00c864' : i < 8 ? '#e10600' : '#3b82f6';
+                    return (
+                      <span
+                        key={i}
+                        className="rpm-led"
+                        style={{ background: lit ? ledColor : 'var(--border)' }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="gear-box">{currentSample ? currentSample.gear : '-'}</div>
+
+              <div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem', fontWeight: 600 }}>
+                  {currentSample ? `${currentSample.rpm.toLocaleString()} RPM` : '--'}
+                </div>
+                <span className={`drs-lamp ${currentSample?.drs ? 'open' : 'closed'}`}>
+                  DRS {currentSample?.drs ? 'OPEN' : 'OFF'}
+                </span>
+              </div>
+
+              <div className="pedal-bars">
+                <div className="pedal-col">
+                  <div className="pedal-track">
+                    <div className="pedal-fill" style={{ height: `${currentSample?.throttle ?? 0}%`, background: '#00c864' }} />
+                  </div>
+                  <span>THR</span>
+                </div>
+                <div className="pedal-col">
+                  <div className="pedal-track">
+                    <div className="pedal-fill" style={{ height: `${currentSample?.brake ?? 0}%`, background: '#e10600' }} />
+                  </div>
+                  <span>BRK</span>
+                </div>
+              </div>
             </div>
-          ) : (
-            <TrackScene3D
-              primary={primary}
-              comparison={comparison}
-              sampleIndex={sampleIndex}
-              colorMode={colorMode}
-              cameraPreset={cameraPreset}
-              trackView={trackView}
-            />
-          )}
+          </div>
 
           <div className="stage-hud-bottom">
             <div className="legend-strip">
@@ -204,17 +300,15 @@ export default function App() {
                   </>
                 ) : (
                   <>
-                    <span style={{ color: '#00e676' }}>Full Throttle</span>
+                    <span style={{ color: 'var(--emerald-text)' }}>Full Throttle</span>
                     {' · '}
-                    <span style={{ color: '#ffb800' }}>Coast</span>
+                    <span style={{ color: 'var(--amber)' }}>Coast</span>
                     {' · '}
-                    <span style={{ color: '#ff2a2a' }}>Braking</span>
+                    <span style={{ color: 'var(--f1-red)' }}>Braking</span>
                   </>
                 )}
               </div>
-              <div>
-                Distance: {currentSample ? `${currentSample.distanceM} m` : '--'}
-              </div>
+              <div>Distance: {currentSample ? `${currentSample.distanceM} m` : '--'}</div>
             </div>
 
             <div className="scrubber-row">
@@ -246,98 +340,12 @@ export default function App() {
           </div>
         </section>
 
-        {/* Right: Pit-Wall Timing & Telemetry Traces */}
+        {/* Right: Garage Telemetry Wall */}
         <aside className="telemetry-pane">
-          <div className="timing-tower">
-            <div className="driver-slot">
-              <div className="driver-code-row">
-                <span className="team-pip" style={{ background: primary?.driver?.color || '#3671C6' }} />
-                <span>{primary?.driver?.id || '--'}</span>
-              </div>
-              <div className="driver-lap">{primary?.lapTimeFormatted ?? '--'}</div>
-              <div className="driver-sub">MAX {primary?.maxSpeed ?? '--'} KM/H</div>
-            </div>
-
-            <div className="driver-slot">
-              <div className="driver-code-row">
-                <span className="team-pip" style={{ background: comparison?.driver?.color || '#E8002D' }} />
-                <span>{comparison?.driver?.id || '--'}</span>
-              </div>
-              <div className="driver-lap">{comparison?.lapTimeFormatted ?? '--'}</div>
-              <div className="driver-sub">AVG {comparison?.avgSpeed ?? '--'} KM/H</div>
-            </div>
-
-            <div className="delta-box">
-              <span className="delta-label">Live Delta</span>
-              <span
-                className="delta-val"
-                style={{ color: currentDelta <= 0 ? 'var(--emerald)' : 'var(--f1-red)' }}
-              >
-                {currentDelta > 0 ? `+${currentDelta.toFixed(3)}s` : `${currentDelta.toFixed(3)}s`}
-              </span>
-            </div>
-          </div>
-
-          {/* Cockpit Telemetry Cluster */}
-          <div className="cockpit-cluster">
-            <div>
-              <div className="speed-readout">
-                <span className="speed-num">{currentSample ? currentSample.speed : '--'}</span>
-                <span className="speed-unit">KM/H</span>
-              </div>
-              <div className="rpm-leds" aria-label="RPM shift lights">
-                {Array.from({ length: 12 }).map((_, i) => {
-                  const lit = i < activeLeds;
-                  const ledColor = i < 4 ? '#00e676' : i < 8 ? '#e10600' : '#3b82f6';
-                  return (
-                    <span
-                      key={i}
-                      className="rpm-led"
-                      style={{ background: lit ? ledColor : '#1d2028' }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="gear-cluster">
-              <div className="gear-box">{currentSample ? currentSample.gear : '-'}</div>
-              <div className="gear-meta">
-                <strong>{currentSample ? `${currentSample.rpm.toLocaleString()} RPM` : '--'}</strong>
-                <span>{currentSample ? `${currentSample.latG} G LAT` : '--'}</span>
-                <div>
-                  <span className={`drs-lamp ${currentSample?.drs ? 'open' : 'closed'}`}>
-                    DRS {currentSample?.drs ? 'OPEN' : 'OFF'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="pedal-bars">
-              <div className="pedal-col">
-                <div className="pedal-track">
-                  <div
-                    className="pedal-fill"
-                    style={{ height: `${currentSample?.throttle ?? 0}%`, background: '#00e676' }}
-                  />
-                </div>
-                <span>THR</span>
-              </div>
-              <div className="pedal-col">
-                <div className="pedal-track">
-                  <div
-                    className="pedal-fill"
-                    style={{ height: `${currentSample?.brake ?? 0}%`, background: '#ff2a2a' }}
-                  />
-                </div>
-                <span>BRK</span>
-              </div>
-            </div>
-          </div>
-
           <TelemetryCharts
             primary={primary}
             comparison={comparison}
+            deltaSeries={telemetry?.deltaSeries}
             sampleIndex={sampleIndex}
             onScrub={(idx) => {
               setPlaying(false);
@@ -345,24 +353,30 @@ export default function App() {
             }}
           />
 
-          {primary?.sectors && (
-            <div className="sector-grid">
-              {primary.sectors.map((sec, idx) => {
-                const cmpSec = comparison?.sectors?.[idx] ?? sec;
-                const faster = sec <= cmpSec;
-                return (
-                  <div key={idx} className="sector-cell">
-                    <div className="sector-cell-label">Sector {idx + 1}</div>
-                    <div className="sector-cell-time">{sec.toFixed(3)}s</div>
-                    <div
-                      className="sector-bar"
-                      style={{ background: faster ? '#00e676' : '#ffb800' }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <div className="garage-bottom">
+            <GForceCircle samples={primary?.samples} sampleIndex={sampleIndex} />
+
+            {primary?.sectors && (
+              <div className="sector-stack">
+                {primary.sectors.map((sec, idx) => {
+                  const cmpSec = comparison?.sectors?.[idx] ?? sec;
+                  const faster = sec <= cmpSec;
+                  return (
+                    <div key={idx}>
+                      <div className="sector-row-item">
+                        <span className="sector-label">Sector {idx + 1}</span>
+                        <strong>{sec.toFixed(3)}s</strong>
+                      </div>
+                      <div
+                        className="sector-bar"
+                        style={{ background: faster ? 'var(--emerald)' : 'var(--amber)' }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </aside>
       </main>
     </div>
