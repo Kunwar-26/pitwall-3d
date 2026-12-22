@@ -47,13 +47,16 @@ export default function TelemetryCharts({ primary, comparison, sampleIndex, onSc
       <div className="chart-panel">
         <div className="chart-header">
           <span>SPEED TRACE (KM/H)</span>
-          <span>
-            <strong style={{ color: primary.driver.color }}>{primary.driver.id} {pSample.speed}</strong>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+            <span className="driver-tag-inline">
+              <span className="driver-swatch" style={{ background: primary.driver.color }} />
+              {primary.driver.id} {pSample.speed}
+            </span>
             {cSample && (
-              <>
-                {' · '}
-                <strong style={{ color: comparison.driver.color }}>{comparison.driver.id} {cSample.speed}</strong>
-              </>
+              <span className="driver-tag-inline">
+                <span className="driver-swatch" style={{ background: comparison.driver.color }} />
+                {comparison.driver.id} {cSample.speed}
+              </span>
             )}
           </span>
         </div>
