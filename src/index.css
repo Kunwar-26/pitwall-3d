@@ -1,44 +1,44 @@
 :root {
-  --bg: #070709;
-  --surface: #0e1015;
-  --surface-2: #151821;
-  --stage-bg: radial-gradient(circle at 50% 45%, #12151e 0%, #070709 82%);
-  --hud-bg: rgba(14, 16, 21, 0.88);
-  --border: #20232c;
-  --border-strong: #2e3340;
-  --grid-line: #1d2029;
-  --axis-text: #727b8c;
-  --text: #f1f3f5;
-  --muted: #8a93a2;
-  --f1-red: #e10600;
-  --f1-red-text: #ff6b63;
-  --emerald: #00e676;
-  --emerald-text: #00e676;
-  --amber: #ffb800;
-  --cyan: #00d2be;
-  --font-display: 'Chakra Petch', 'IBM Plex Sans', sans-serif;
-  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --bg: #111214;
+  --surface: #181a1e;
+  --surface-2: #202329;
+  --stage-bg: radial-gradient(circle at 50% 45%, #1d2026 0%, #111214 82%);
+  --hud-bg: rgba(24, 26, 30, 0.92);
+  --border: #2c3038;
+  --border-strong: #3d424d;
+  --grid-line: #252830;
+  --axis-text: #8b919d;
+  --text: #f4f1ea;
+  --muted: #a6abb5;
+  --f1-red: #e84a27;
+  --f1-red-text: #ff7a5c;
+  --emerald: #22c55e;
+  --emerald-text: #4ade80;
+  --amber: #f59e0b;
+  --cyan: #38bdf8;
+  --font-display: 'Barlow Condensed', 'DM Sans', sans-serif;
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 }
 
 [data-theme='light'] {
-  --bg: #eef1f5;
-  --surface: #ffffff;
-  --surface-2: #f4f6f9;
-  --stage-bg: radial-gradient(circle at 50% 45%, #f7f9fc 0%, #e4e9f0 85%);
-  --hud-bg: rgba(255, 255, 255, 0.92);
-  --border: #d4dae3;
-  --border-strong: #b8c2cf;
-  --grid-line: #e2e7ef;
-  --axis-text: #596373;
-  --text: #11141a;
-  --muted: #525c6b;
-  --f1-red: #cc0500;
-  --f1-red-text: #b80400;
-  --emerald: #00a854;
-  --emerald-text: #007a3d;
-  --amber: #b87b00;
-  --cyan: #007d73;
+  --bg: #f2efe9;
+  --surface: #fbfaf7;
+  --surface-2: #eae6de;
+  --stage-bg: radial-gradient(circle at 50% 45%, #faf8f4 0%, #e6e1d6 85%);
+  --hud-bg: rgba(251, 250, 247, 0.94);
+  --border: #d4cfc4;
+  --border-strong: #b9b2a4;
+  --grid-line: #e2ddd3;
+  --axis-text: #575b63;
+  --text: #18191c;
+  --muted: #575b63;
+  --f1-red: #c93616;
+  --f1-red-text: #b32d10;
+  --emerald: #16a34a;
+  --emerald-text: #15803d;
+  --amber: #b45309;
+  --cyan: #0369a1;
 }
 
 * {
@@ -99,11 +99,11 @@ input:focus-visible,
 .f1-slash {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: 0.05em;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
 }
 
 .f1-slash-mark {
@@ -290,8 +290,9 @@ input:focus-visible,
 
 .tower-driver {
   font-family: var(--font-display);
-  font-size: 0.88rem;
+  font-size: 1.05rem;
   font-weight: 700;
+  letter-spacing: 0.03em;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -352,8 +353,9 @@ input:focus-visible,
 
 .circuit-chip h2 {
   font-family: var(--font-display);
-  font-size: 0.96rem;
+  font-size: 1.2rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
   display: flex;
   align-items: center;
   gap: 8px;

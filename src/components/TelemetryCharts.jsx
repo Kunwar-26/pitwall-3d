@@ -247,13 +247,13 @@ export default function TelemetryCharts({ primary, comparison, deltaSeries, samp
           })}
           <polyline
             fill="none"
-            stroke="#00c864"
+            stroke="var(--emerald)"
             strokeWidth="1.8"
             points={buildPolyline(primary.samples, (s) => s.throttle, width, 74, 0, 100, padLeft)}
           />
           <polyline
             fill="none"
-            stroke="#e10600"
+            stroke="var(--f1-red)"
             strokeWidth="1.8"
             points={buildPolyline(primary.samples, (s) => s.brake, width, 74, 0, 100, padLeft)}
           />

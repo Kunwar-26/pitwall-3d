@@ -245,7 +245,7 @@ export default function TrackScene3D({
 
     const isLight = theme === 'light';
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(isLight ? 0xeef1f5 : 0x090b0f, 0.0055);
+    scene.fog = new THREE.FogExp2(isLight ? 0xe8e3d9 : 0x131519, 0.0055);
 
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 500);
     camera.position.set(0, 42, 52);
@@ -268,7 +268,7 @@ export default function TrackScene3D({
       const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(140, 140),
         new THREE.MeshStandardMaterial({
-          color: isLight ? 0xdbe3dc : 0x0d1b16,
+          color: isLight ? 0xded9ce : 0x141816,
           roughness: 0.95,
         })
       );
@@ -280,8 +280,8 @@ export default function TrackScene3D({
     const grid = new THREE.GridHelper(
       100,
       32,
-      isLight ? 0xb8c2cc : trackView ? 0x1e3a2f : 0x263248,
-      isLight ? 0xcfd6de : trackView ? 0x13261f : 0x151c28
+      isLight ? 0xbab3a6 : trackView ? 0x262c29 : 0x2b303a,
+      isLight ? 0xd2cdc2 : trackView ? 0x1a1e1c : 0x1e2128
     );
     grid.position.y = -0.72;
     scene.add(grid);

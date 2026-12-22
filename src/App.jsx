@@ -249,7 +249,7 @@ export default function App() {
                 <div className="rpm-leds" aria-label="RPM shift lights">
                   {Array.from({ length: 12 }).map((_, i) => {
                     const lit = i < activeLeds;
-                    const ledColor = i < 4 ? '#00c864' : i < 8 ? '#e10600' : '#3b82f6';
+                    const ledColor = i < 4 ? 'var(--emerald)' : i < 8 ? 'var(--f1-red)' : 'var(--cyan)';
                     return (
                       <span
                         key={i}
@@ -275,13 +275,13 @@ export default function App() {
               <div className="pedal-bars">
                 <div className="pedal-col">
                   <div className="pedal-track">
-                    <div className="pedal-fill" style={{ height: `${currentSample?.throttle ?? 0}%`, background: '#00c864' }} />
+                    <div className="pedal-fill" style={{ height: `${currentSample?.throttle ?? 0}%`, background: 'var(--emerald)' }} />
                   </div>
                   <span>THR</span>
                 </div>
                 <div className="pedal-col">
                   <div className="pedal-track">
-                    <div className="pedal-fill" style={{ height: `${currentSample?.brake ?? 0}%`, background: '#e10600' }} />
+                    <div className="pedal-fill" style={{ height: `${currentSample?.brake ?? 0}%`, background: 'var(--f1-red)' }} />
                   </div>
                   <span>BRK</span>
                 </div>
