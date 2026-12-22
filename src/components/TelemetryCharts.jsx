@@ -1,11 +1,12 @@
 import React from 'react';
 
-function buildPolyline(samples, valueFn, width, height, minVal, maxVal) {
+function buildPolyline(samples, valueFn, width, height, minVal, maxVal, padLeft = 28) {
   const n = samples.length;
   if (!n) return '';
+  const plotW = width - padLeft;
   return samples
     .map((s, i) => {
-      const x = (i / (n - 1)) * width;
+      const x = padLeft + (i / (n - 1)) * plotW;
       const norm = Math.max(0, Math.min(1, (valueFn(s) - minVal) / (maxVal - minVal || 1)));
       const y = height - norm * (height - 10) - 5;
       return `${x.toFixed(1)},${y.toFixed(1)}`;
@@ -13,113 +14,163 @@ function buildPolyline(samples, valueFn, width, height, minVal, maxVal) {
     .join(' ');
 }
 
+function buildAreaPath(samples, valueFn, width, height, minVal, maxVal, padLeft = 28) {
+  const n = samples.length;
+  if (!n) return '';
+  const pts = buildPolyline(samples, valueFn, width, height, minVal, maxVal, padLeft);
+  const lastX = width;
+  const baseY = height - 5;
+  return `M ${padLeft},${baseY} L ${pts.replace(/ /g, ' L ')} L ${lastX},${baseY} Z`;
+}
+
 export default function TelemetryCharts({ primary, comparison, sampleIndex, onScrub }) {
   if (!primary?.samples?.length) return null;
 
-  const width = 560;
-  const height = 105;
+  const width = 540;
+  const padLeft = 28;
   const n = primary.samples.length;
-  const cursorX = (sampleIndex / Math.max(1, n - 1)) * width;
+  const cursorX = padLeft + (sampleIndex / Math.max(1, n - 1)) * (width - padLeft);
 
   const pSample = primary.samples[sampleIndex] || primary.samples[0];
   const cSample = comparison?.samples?.[sampleIndex];
 
   const handleSvgClick = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const clickX = ((e.clientX - rect.left) / rect.width) * width;
+    const ratio = Math.max(0, Math.min(1, (clickX - padLeft) / (width - padLeft)));
     onScrub(Math.round(ratio * (n - 1)));
   };
 
   return (
     <div className="charts-stack">
       {/* Speed Trace */}
-      <div className="chart-box">
-        <div className="chart-title">
-          <span>Speed Trace (km/h)</span>
+      <div className="chart-panel">
+        <div className="chart-header">
+          <span>SPEED TRACE (KM/H)</span>
           <span>
-            <strong style={{ color: primary.driver.color }}>{primary.driver.id}: {pSample.speed}</strong>
+            <strong style={{ color: primary.driver.color }}>{primary.driver.id} {pSample.speed}</strong>
             {cSample && (
               <>
-                {'  vs  '}
-                <strong style={{ color: comparison.driver.color }}>{comparison.driver.id}: {cSample.speed}</strong>
+                {' · '}
+                <strong style={{ color: comparison.driver.color }}>{comparison.driver.id} {cSample.speed}</strong>
               </>
             )}
           </span>
         </div>
-        <svg viewBox={`0 0 ${width} ${height}`} width="100%" height="105" onClick={handleSvgClick} style={{ cursor: 'crosshair' }}>
-          <line x1="0" y1={height * 0.25} x2={width} y2={height * 0.25} stroke="#232d40" strokeDasharray="3 3" />
-          <line x1="0" y1={height * 0.5} x2={width} y2={height * 0.5} stroke="#232d40" strokeDasharray="3 3" />
-          <line x1="0" y1={height * 0.75} x2={width} y2={height * 0.75} stroke="#232d40" strokeDasharray="3 3" />
+        <svg viewBox={`0 0 ${width} 112`} width="100%" height="112" onClick={handleSvgClick} style={{ cursor: 'crosshair' }}>
+          <defs>
+            <linearGradient id="speedFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={primary.driver.color} stopOpacity="0.28" />
+              <stop offset="100%" stopColor={primary.driver.color} stopOpacity="0.01" />
+            </linearGradient>
+          </defs>
+          {[340, 220, 100].map((val) => {
+            const norm = (val - 60) / (360 - 60);
+            const y = 112 - norm * 102 - 5;
+            return (
+              <g key={val}>
+                <text x="0" y={y + 3} fill="#646d7d" fontSize="9" fontFamily="JetBrains Mono, monospace">
+                  {val}
+                </text>
+                <line x1={padLeft} y1={y} x2={width} y2={y} stroke="#1d2029" strokeDasharray="2 3" />
+              </g>
+            );
+          })}
+          <path d={buildAreaPath(primary.samples, (s) => s.speed, width, 112, 60, 360, padLeft)} fill="url(#speedFill)" />
           {comparison?.samples && (
             <polyline
               fill="none"
               stroke={comparison.driver.color}
-              strokeWidth="1.8"
-              strokeDasharray="4 2"
-              opacity="0.75"
-              points={buildPolyline(comparison.samples, (s) => s.speed, width, height, 60, 360)}
+              strokeWidth="1.5"
+              strokeDasharray="4 3"
+              opacity="0.8"
+              points={buildPolyline(comparison.samples, (s) => s.speed, width, 112, 60, 360, padLeft)}
             />
           )}
           <polyline
             fill="none"
             stroke={primary.driver.color}
-            strokeWidth="2.4"
-            points={buildPolyline(primary.samples, (s) => s.speed, width, height, 60, 360)}
+            strokeWidth="2.2"
+            points={buildPolyline(primary.samples, (s) => s.speed, width, 112, 60, 360, padLeft)}
           />
-          <line x1={cursorX} y1="0" x2={cursorX} y2={height} stroke="#ffffff" strokeWidth="1.5" opacity="0.8" />
+          <line x1={cursorX} y1="0" x2={cursorX} y2="112" stroke="#f1f3f5" strokeWidth="1.2" opacity="0.85" />
         </svg>
       </div>
 
       {/* Throttle & Brake */}
-      <div className="chart-box">
-        <div className="chart-title">
-          <span>Throttle &amp; Brake (%)</span>
+      <div className="chart-panel">
+        <div className="chart-header">
+          <span>THROTTLE / BRAKE (%)</span>
           <span>
             <strong style={{ color: '#00e676' }}>THR {pSample.throttle}%</strong>
             {' · '}
             <strong style={{ color: '#ff2a2a' }}>BRK {pSample.brake}%</strong>
           </span>
         </div>
-        <svg viewBox={`0 0 ${width} 85`} width="100%" height="85" onClick={handleSvgClick} style={{ cursor: 'crosshair' }}>
+        <svg viewBox={`0 0 ${width} 84`} width="100%" height="84" onClick={handleSvgClick} style={{ cursor: 'crosshair' }}>
+          {[100, 50, 0].map((val) => {
+            const y = 84 - (val / 100) * 74 - 5;
+            return (
+              <g key={val}>
+                <text x="0" y={y + 3} fill="#646d7d" fontSize="9" fontFamily="JetBrains Mono, monospace">
+                  {val}
+                </text>
+                <line x1={padLeft} y1={y} x2={width} y2={y} stroke="#1d2029" strokeDasharray="2 3" />
+              </g>
+            );
+          })}
           <polyline
             fill="none"
             stroke="#00e676"
-            strokeWidth="2"
-            points={buildPolyline(primary.samples, (s) => s.throttle, width, 85, 0, 100)}
+            strokeWidth="1.8"
+            points={buildPolyline(primary.samples, (s) => s.throttle, width, 84, 0, 100, padLeft)}
           />
           <polyline
             fill="none"
             stroke="#ff2a2a"
-            strokeWidth="2"
-            points={buildPolyline(primary.samples, (s) => s.brake, width, 85, 0, 100)}
+            strokeWidth="1.8"
+            points={buildPolyline(primary.samples, (s) => s.brake, width, 84, 0, 100, padLeft)}
           />
-          <line x1={cursorX} y1="0" x2={cursorX} y2="85" stroke="#ffffff" strokeWidth="1.5" opacity="0.8" />
+          <line x1={cursorX} y1="0" x2={cursorX} y2="84" stroke="#f1f3f5" strokeWidth="1.2" opacity="0.85" />
         </svg>
       </div>
 
       {/* Gear & Lateral G */}
-      <div className="chart-box">
-        <div className="chart-title">
-          <span>Gear (1–8) &amp; Lateral G</span>
+      <div className="chart-panel">
+        <div className="chart-header">
+          <span>GEAR (1–8) &amp; LATERAL G</span>
           <span>
-            <strong>G{pSample.gear}</strong> · {pSample.rpm.toLocaleString()} RPM · {pSample.latG}G
+            <strong style={{ color: '#ffb800' }}>G{pSample.gear}</strong>
+            {' · '}
+            <strong style={{ color: '#00d2be' }}>{pSample.latG}G</strong>
           </span>
         </div>
-        <svg viewBox={`0 0 ${width} 75`} width="100%" height="75" onClick={handleSvgClick} style={{ cursor: 'crosshair' }}>
+        <svg viewBox={`0 0 ${width} 76`} width="100%" height="76" onClick={handleSvgClick} style={{ cursor: 'crosshair' }}>
+          {[8, 4].map((val) => {
+            const y = 76 - ((val - 1) / 7) * 66 - 5;
+            return (
+              <g key={val}>
+                <text x="4" y={y + 3} fill="#646d7d" fontSize="9" fontFamily="JetBrains Mono, monospace">
+                  G{val}
+                </text>
+                <line x1={padLeft} y1={y} x2={width} y2={y} stroke="#1d2029" strokeDasharray="2 3" />
+              </g>
+            );
+          })}
           <polyline
             fill="none"
             stroke="#ffb800"
-            strokeWidth="2"
-            points={buildPolyline(primary.samples, (s) => s.gear, width, 75, 1, 8)}
+            strokeWidth="1.8"
+            points={buildPolyline(primary.samples, (s) => s.gear, width, 76, 1, 8, padLeft)}
           />
           <polyline
             fill="none"
             stroke="#00d2be"
-            strokeWidth="1.6"
+            strokeWidth="1.4"
             opacity="0.8"
-            points={buildPolyline(primary.samples, (s) => s.latG, width, 75, 0, 5.5)}
+            points={buildPolyline(primary.samples, (s) => s.latG, width, 76, 0, 5.5, padLeft)}
           />
-          <line x1={cursorX} y1="0" x2={cursorX} y2="75" stroke="#ffffff" strokeWidth="1.5" opacity="0.8" />
+          <line x1={cursorX} y1="0" x2={cursorX} y2="76" stroke="#f1f3f5" strokeWidth="1.2" opacity="0.85" />
         </svg>
       </div>
     </div>

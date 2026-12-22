@@ -17,7 +17,7 @@ export default function App() {
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [colorMode, setColorMode] = useState('speed');
   const [cameraPreset, setCameraPreset] = useState('overview');
-  const [trackView, setTrackView] = useState(false);
+  const [trackView, setTrackView] = useState(true);
 
   useEffect(() => {
     fetch('/api/circuits')
@@ -63,20 +63,27 @@ export default function App() {
   const currentSample = primary?.samples?.[sampleIndex];
   const currentDelta = telemetry?.deltaSeries?.[sampleIndex]?.deltaSec ?? 0;
 
+  // RPM shift-light bar (12 LEDs: 9000 -> 12500 RPM)
+  const rpmRatio = currentSample ? Math.max(0, Math.min(1, (currentSample.rpm - 9000) / 3500)) : 0;
+  const activeLeds = Math.round(rpmRatio * 12);
+
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-badge">F1 TELEMETRY</span>
-          <div>
-            <h1>F1 Speed Analyser</h1>
-            <p>Interactive 3D spatial circuit telemetry &amp; driver pace comparison</p>
+    <div className="pitwall-shell">
+      <header className="broadcast-bar">
+        <div className="brand-lockup">
+          <div className="f1-slash">
+            <span className="f1-slash-mark" />
+            <span>F1 // SPEED ANALYSER</span>
+          </div>
+          <div className="session-tag">
+            <span className="session-dot" />
+            PIT-WALL TELEMETRY
           </div>
         </div>
 
-        <div className="controls-bar">
-          <div className="control-group">
-            <label>Circuit</label>
+        <div className="toolbar-controls">
+          <div className="inline-select">
+            <span>CIRCUIT</span>
             <select value={selectedCircuit} onChange={(e) => setSelectedCircuit(e.target.value)}>
               {circuits.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -86,32 +93,32 @@ export default function App() {
             </select>
           </div>
 
-          <div className="control-group">
-            <label>Primary Driver</label>
+          <div className="inline-select">
+            <span>DRV 1</span>
             <select value={driver1} onChange={(e) => setDriver1(e.target.value)}>
               {drivers.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.id} — {d.name}
+                  {d.id} · {d.name}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="control-group">
-            <label>Compare Driver</label>
+          <div className="inline-select">
+            <span>DRV 2</span>
             <select value={driver2} onChange={(e) => setDriver2(e.target.value)}>
               {drivers.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.id} — {d.name}
+                  {d.id} · {d.name}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="control-group">
-            <label>3D Heatmap</label>
+          <div className="inline-select">
+            <span>TRACE</span>
             <select value={colorMode} onChange={(e) => setColorMode(e.target.value)}>
-              <option value="speed">Speed (km/h)</option>
+              <option value="speed">Speed Heatmap</option>
               <option value="inputs">Throttle / Brake</option>
             </select>
           </div>
@@ -119,72 +126,25 @@ export default function App() {
       </header>
 
       {error && (
-        <div className="panel" style={{ borderColor: '#ff2a2a', color: '#ff8a8a' }}>
+        <div style={{ padding: '10px 16px', background: '#260b0b', color: '#ff8a8a', borderBottom: '1px solid #5c1919' }}>
           {error}
         </div>
       )}
 
-      {/* Live Telemetry KPI Strip */}
-      <section className="kpi-strip">
-        <div className="kpi-card">
-          <div className="kpi-label">Speed</div>
-          <div className="kpi-value">{currentSample ? `${currentSample.speed} km/h` : '--'}</div>
-          <div className="kpi-sub">Max: {primary?.maxSpeed ?? '--'} km/h</div>
-        </div>
+      <main className="pitwall-grid">
+        {/* Left: 3D Spatial Circuit Stage */}
+        <section className="stage-pane">
+          <div className="stage-hud-top">
+            <div className="circuit-chip">
+              <h2>{telemetry?.circuit?.name || 'Loading Circuit...'}</h2>
+              <div className="circuit-meta">
+                {telemetry?.circuit
+                  ? `${telemetry.circuit.lengthKm} KM · ${telemetry.circuit.corners} CORNERS · REC ${telemetry.circuit.lapRecord}`
+                  : 'Fetching track geometry...'}
+              </div>
+            </div>
 
-        <div className="kpi-card">
-          <div className="kpi-label">Gear / RPM</div>
-          <div className="kpi-value">
-            {currentSample ? `G${currentSample.gear}` : '--'}{' '}
-            <span style={{ fontSize: '0.85rem', color: '#8b9bb4' }}>
-              {currentSample ? `${currentSample.rpm.toLocaleString()}` : ''}
-            </span>
-          </div>
-          <div className="kpi-sub">Lat G: {currentSample?.latG ?? '--'} G</div>
-        </div>
-
-        <div className="kpi-card">
-          <div className="kpi-label">Throttle / Brake</div>
-          <div className="kpi-value">
-            <span style={{ color: '#00e676' }}>{currentSample?.throttle ?? 0}%</span> /{' '}
-            <span style={{ color: '#ff2a2a' }}>{currentSample?.brake ?? 0}%</span>
-          </div>
-          <div className="kpi-sub">
-            DRS:{' '}
-            <span className={`drs-pill ${currentSample?.drs ? 'drs-on' : 'drs-off'}`}>
-              {currentSample?.drs ? 'OPEN' : 'CLOSED'}
-            </span>
-          </div>
-        </div>
-
-        <div className="kpi-card">
-          <div className="kpi-label">Lap Time ({primary?.driver?.id || '--'})</div>
-          <div className="kpi-value">{primary?.lapTimeFormatted ?? '--'}</div>
-          <div className="kpi-sub">Avg: {primary?.avgSpeed ?? '--'} km/h</div>
-        </div>
-
-        <div className="kpi-card">
-          <div className="kpi-label">Delta vs {comparison?.driver?.id || '--'}</div>
-          <div
-            className="kpi-value"
-            style={{ color: currentDelta <= 0 ? '#00e676' : '#ff2a2a' }}
-          >
-            {currentDelta > 0 ? `+${currentDelta.toFixed(3)}s` : `${currentDelta.toFixed(3)}s`}
-          </div>
-          <div className="kpi-sub">
-            Dist: {currentSample ? `${currentSample.distanceM} m` : '--'}
-          </div>
-        </div>
-      </section>
-
-      {/* Main 3D Viewport + Synchronized Telemetry Charts */}
-      <main className="main-grid">
-        <section className="panel">
-          <div className="panel-header">
-            <span className="panel-title">
-              3D Spatial Circuit — {telemetry?.circuit?.name || 'Loading...'}
-            </span>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="hud-actions">
               <label className="toggle-switch">
                 <input
                   type="checkbox"
@@ -194,30 +154,33 @@ export default function App() {
                 <span className="toggle-slider" />
                 <span className="toggle-label">Track View</span>
               </label>
-              <button
-                className={cameraPreset === 'overview' ? 'active' : ''}
-                onClick={() => setCameraPreset('overview')}
-              >
-                Overview
-              </button>
-              <button
-                className={cameraPreset === 'top' ? 'active' : ''}
-                onClick={() => setCameraPreset('top')}
-              >
-                Top-Down
-              </button>
-              <button
-                className={cameraPreset === 'chase' ? 'active' : ''}
-                onClick={() => setCameraPreset('chase')}
-              >
-                Chase Cam
-              </button>
+
+              <div className="seg-group">
+                <button
+                  className={cameraPreset === 'overview' ? 'active' : ''}
+                  onClick={() => setCameraPreset('overview')}
+                >
+                  OVERVIEW
+                </button>
+                <button
+                  className={cameraPreset === 'top' ? 'active' : ''}
+                  onClick={() => setCameraPreset('top')}
+                >
+                  TOP
+                </button>
+                <button
+                  className={cameraPreset === 'chase' ? 'active' : ''}
+                  onClick={() => setCameraPreset('chase')}
+                >
+                  CHASE
+                </button>
+              </div>
             </div>
           </div>
 
           {loading ? (
-            <div className="canvas-wrap" style={{ display: 'grid', placeItems: 'center', color: '#8b9bb4' }}>
-              Loading 3D circuit &amp; telemetry...
+            <div className="canvas-wrap" style={{ display: 'grid', placeItems: 'center', color: '#7f8796', fontFamily: 'var(--font-mono)' }}>
+              LOADING 3D TELEMETRY...
             </div>
           ) : (
             <TrackScene3D
@@ -230,57 +193,145 @@ export default function App() {
             />
           )}
 
-          <div className="legend-bar">
-            <div>
-              {colorMode === 'speed' ? (
-                <>
-                  <span>70 km/h</span>
-                  <span className="heatmap-gradient" />
-                  <span>355 km/h</span>
-                </>
-              ) : (
-                <>
-                  <span style={{ color: '#00e676' }}>● Full Throttle</span>{' · '}
-                  <span style={{ color: '#ffb800' }}>● Partial / Coast</span>{' · '}
-                  <span style={{ color: '#ff2a2a' }}>● Braking</span>
-                </>
-              )}
+          <div className="stage-hud-bottom">
+            <div className="legend-strip">
+              <div>
+                {colorMode === 'speed' ? (
+                  <>
+                    <span>70 KM/H</span>
+                    <span className="heatmap-bar" />
+                    <span>355 KM/H</span>
+                  </>
+                ) : (
+                  <>
+                    <span style={{ color: '#00e676' }}>■ FULL THROTTLE</span>
+                    {' · '}
+                    <span style={{ color: '#ffb800' }}>■ COAST</span>
+                    {' · '}
+                    <span style={{ color: '#ff2a2a' }}>■ BRAKING</span>
+                  </>
+                )}
+              </div>
+              <div>
+                DIST: {currentSample ? `${currentSample.distanceM} M` : '--'} · ORBIT / ZOOM ENABLED
+              </div>
             </div>
-            <div>Drag to orbit · Scroll to zoom</div>
-          </div>
 
-          <div className="playback-bar">
-            <button className="primary" onClick={() => setPlaying((p) => !p)}>
-              {playing ? 'Pause' : 'Play'}
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={Math.max(0, (primary?.samples?.length || 1) - 1)}
-              value={sampleIndex}
-              onChange={(e) => {
-                setPlaying(false);
-                setSampleIndex(Number(e.target.value));
-              }}
-            />
-            <select
-              value={playbackSpeed}
-              onChange={(e) => setPlaybackSpeed(Number(e.target.value))}
-              aria-label="Playback speed"
-            >
-              <option value={0.5}>0.5x</option>
-              <option value={1}>1x</option>
-              <option value={2}>2x</option>
-            </select>
+            <div className="scrubber-row">
+              <button className="play-btn" onClick={() => setPlaying((p) => !p)}>
+                {playing ? 'PAUSE' : 'PLAY'}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={Math.max(0, (primary?.samples?.length || 1) - 1)}
+                value={sampleIndex}
+                onChange={(e) => {
+                  setPlaying(false);
+                  setSampleIndex(Number(e.target.value));
+                }}
+              />
+              <select
+                className="speed-select"
+                value={playbackSpeed}
+                onChange={(e) => setPlaybackSpeed(Number(e.target.value))}
+                aria-label="Playback speed"
+              >
+                <option value={0.5}>0.5x</option>
+                <option value={1}>1x</option>
+                <option value={2}>2x</option>
+              </select>
+            </div>
           </div>
         </section>
 
-        <section className="panel">
-          <div className="panel-header">
-            <span className="panel-title">Telemetry Traces &amp; Sector Splits</span>
-            <span style={{ fontSize: '0.78rem', color: '#8b9bb4' }}>
-              Click any chart to scrub lap
-            </span>
+        {/* Right: Pit-Wall Timing & Telemetry Traces */}
+        <aside className="telemetry-pane">
+          <div className="timing-tower">
+            <div className="driver-slot">
+              <div className="driver-code-row">
+                <span className="team-pip" style={{ background: primary?.driver?.color || '#3671C6' }} />
+                <span>{primary?.driver?.id || '--'}</span>
+              </div>
+              <div className="driver-lap">{primary?.lapTimeFormatted ?? '--'}</div>
+              <div className="driver-sub">MAX {primary?.maxSpeed ?? '--'} KM/H</div>
+            </div>
+
+            <div className="driver-slot">
+              <div className="driver-code-row">
+                <span className="team-pip" style={{ background: comparison?.driver?.color || '#E8002D' }} />
+                <span>{comparison?.driver?.id || '--'}</span>
+              </div>
+              <div className="driver-lap">{comparison?.lapTimeFormatted ?? '--'}</div>
+              <div className="driver-sub">AVG {comparison?.avgSpeed ?? '--'} KM/H</div>
+            </div>
+
+            <div className="delta-box">
+              <span className="delta-label">LIVE DELTA</span>
+              <span
+                className="delta-val"
+                style={{ color: currentDelta <= 0 ? 'var(--emerald)' : 'var(--f1-red)' }}
+              >
+                {currentDelta > 0 ? `+${currentDelta.toFixed(3)}s` : `${currentDelta.toFixed(3)}s`}
+              </span>
+            </div>
+          </div>
+
+          {/* Cockpit Telemetry Cluster */}
+          <div className="cockpit-cluster">
+            <div>
+              <div className="speed-readout">
+                <span className="speed-num">{currentSample ? currentSample.speed : '--'}</span>
+                <span className="speed-unit">KM/H</span>
+              </div>
+              <div className="rpm-leds" aria-label="RPM shift lights">
+                {Array.from({ length: 12 }).map((_, i) => {
+                  const lit = i < activeLeds;
+                  const ledColor = i < 4 ? '#00e676' : i < 8 ? '#e10600' : '#3b82f6';
+                  return (
+                    <span
+                      key={i}
+                      className="rpm-led"
+                      style={{ background: lit ? ledColor : '#1d2028' }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="gear-cluster">
+              <div className="gear-box">{currentSample ? currentSample.gear : '-'}</div>
+              <div className="gear-meta">
+                <strong>{currentSample ? `${currentSample.rpm.toLocaleString()} RPM` : '--'}</strong>
+                <span>{currentSample ? `${currentSample.latG} G LAT` : '--'}</span>
+                <div>
+                  <span className={`drs-lamp ${currentSample?.drs ? 'open' : 'closed'}`}>
+                    DRS {currentSample?.drs ? 'OPEN' : 'OFF'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pedal-bars">
+              <div className="pedal-col">
+                <div className="pedal-track">
+                  <div
+                    className="pedal-fill"
+                    style={{ height: `${currentSample?.throttle ?? 0}%`, background: '#00e676' }}
+                  />
+                </div>
+                <span>THR</span>
+              </div>
+              <div className="pedal-col">
+                <div className="pedal-track">
+                  <div
+                    className="pedal-fill"
+                    style={{ height: `${currentSample?.brake ?? 0}%`, background: '#ff2a2a' }}
+                  />
+                </div>
+                <span>BRK</span>
+              </div>
+            </div>
           </div>
 
           <TelemetryCharts
@@ -294,16 +345,24 @@ export default function App() {
           />
 
           {primary?.sectors && (
-            <div className="sector-row">
-              {primary.sectors.map((sec, idx) => (
-                <div key={idx} className="sector-pill">
-                  <div style={{ fontSize: '0.68rem', color: '#8b9bb4' }}>SECTOR {idx + 1}</div>
-                  <div>{sec.toFixed(3)}s</div>
-                </div>
-              ))}
+            <div className="sector-grid">
+              {primary.sectors.map((sec, idx) => {
+                const cmpSec = comparison?.sectors?.[idx] ?? sec;
+                const faster = sec <= cmpSec;
+                return (
+                  <div key={idx} className="sector-cell">
+                    <div className="sector-cell-label">SECTOR {idx + 1}</div>
+                    <div className="sector-cell-time">{sec.toFixed(3)}s</div>
+                    <div
+                      className="sector-bar"
+                      style={{ background: faster ? '#00e676' : '#ffb800' }}
+                    />
+                  </div>
+                );
+              })}
             </div>
           )}
-        </section>
+        </aside>
       </main>
     </div>
   );
