@@ -243,6 +243,7 @@ export default function TrackScene3D({
     const height = container.clientHeight || 440;
 
     const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x090b0f, 0.0055);
 
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 500);
     camera.position.set(0, 42, 52);
@@ -350,7 +351,25 @@ export default function TrackScene3D({
 
     // 3D F1 Car Models
     const primaryCar = createF1CarMesh(primary.driver.color, trackView ? 1.15 : 1.35, 1);
+    const carLight = new THREE.PointLight(new THREE.Color(primary.driver.color), 2.2, 12);
+    carLight.position.set(0, 1.4, 0.5);
+    primaryCar.add(carLight);
     scene.add(primaryCar);
+
+    // Sector 2 & 3 trackside pylons
+    [0.333, 0.666].forEach((tVal, idx) => {
+      const sPt = curve.getPointAt(tVal);
+      const pylon = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.12, 1.6, 12),
+        new THREE.MeshStandardMaterial({
+          color: idx === 0 ? 0x00d2be : 0xffb800,
+          emissive: idx === 0 ? 0x00d2be : 0xffb800,
+          emissiveIntensity: 0.6,
+        })
+      );
+      pylon.position.set(sPt.x, sPt.y + 0.8, sPt.z);
+      scene.add(pylon);
+    });
 
     const compareCar = createF1CarMesh(
       comparison?.driver?.color || '#ffffff',

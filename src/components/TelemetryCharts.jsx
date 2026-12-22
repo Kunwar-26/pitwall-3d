@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 function buildPolyline(samples, valueFn, width, height, minVal, maxVal, padLeft = 28) {
   const n = samples.length;
@@ -24,29 +24,44 @@ function buildAreaPath(samples, valueFn, width, height, minVal, maxVal, padLeft 
 }
 
 export default function TelemetryCharts({ primary, comparison, sampleIndex, onScrub }) {
+  const [hoverIndex, setHoverIndex] = useState(null);
+
   if (!primary?.samples?.length) return null;
 
   const width = 540;
   const padLeft = 28;
   const n = primary.samples.length;
+  const activeIdx = hoverIndex !== null ? hoverIndex : sampleIndex;
   const cursorX = padLeft + (sampleIndex / Math.max(1, n - 1)) * (width - padLeft);
+  const hoverX = hoverIndex !== null ? padLeft + (hoverIndex / Math.max(1, n - 1)) * (width - padLeft) : null;
 
-  const pSample = primary.samples[sampleIndex] || primary.samples[0];
-  const cSample = comparison?.samples?.[sampleIndex];
+  const pSample = primary.samples[activeIdx] || primary.samples[0];
+  const cSample = comparison?.samples?.[activeIdx];
 
-  const handleSvgClick = (e) => {
+  const idxFromEvent = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = ((e.clientX - rect.left) / rect.width) * width;
     const ratio = Math.max(0, Math.min(1, (clickX - padLeft) / (width - padLeft)));
-    onScrub(Math.round(ratio * (n - 1)));
+    return Math.round(ratio * (n - 1));
   };
+
+  const handleSvgClick = (e) => onScrub(idxFromEvent(e));
+  const handleMouseMove = (e) => setHoverIndex(idxFromEvent(e));
+  const handleMouseLeave = () => setHoverIndex(null);
 
   return (
     <div className="charts-stack">
       {/* Speed Trace */}
       <div className="chart-panel">
         <div className="chart-header">
-          <span>Speed (km/h)</span>
+          <span>
+            Speed (km/h)
+            {hoverIndex !== null && (
+              <span style={{ color: 'var(--cyan)', marginLeft: '8px' }}>
+                @{pSample.distanceM}m
+              </span>
+            )}
+          </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
             <span className="driver-tag-inline">
               <span className="driver-swatch" style={{ background: primary.driver.color }} />
@@ -60,11 +75,19 @@ export default function TelemetryCharts({ primary, comparison, sampleIndex, onSc
             )}
           </span>
         </div>
-        <svg viewBox={`0 0 ${width} 112`} width="100%" height="112" onClick={handleSvgClick} style={{ cursor: 'crosshair' }}>
+        <svg
+          viewBox={`0 0 ${width} 112`}
+          width="100%"
+          height="112"
+          onClick={handleSvgClick}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          style={{ cursor: 'crosshair' }}
+        >
           <defs>
             <linearGradient id="speedFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={primary.driver.color} stopOpacity="0.28" />
-              <stop offset="100%" stopColor={primary.driver.color} stopOpacity="0.01" />
+              <stop offset="0%" stopColor={primary.driver.color} stopOpacity="0.34" />
+              <stop offset="100%" stopColor={primary.driver.color} stopOpacity="0.02" />
             </linearGradient>
           </defs>
           {[340, 220, 100].map((val) => {
@@ -86,16 +109,19 @@ export default function TelemetryCharts({ primary, comparison, sampleIndex, onSc
               stroke={comparison.driver.color}
               strokeWidth="1.5"
               strokeDasharray="4 3"
-              opacity="0.8"
+              opacity="0.85"
               points={buildPolyline(comparison.samples, (s) => s.speed, width, 112, 60, 360, padLeft)}
             />
           )}
           <polyline
             fill="none"
             stroke={primary.driver.color}
-            strokeWidth="2.2"
+            strokeWidth="2.3"
             points={buildPolyline(primary.samples, (s) => s.speed, width, 112, 60, 360, padLeft)}
           />
+          {hoverX !== null && (
+            <line x1={hoverX} y1="0" x2={hoverX} y2="112" stroke="#00d2be" strokeWidth="1" strokeDasharray="3 2" />
+          )}
           <line x1={cursorX} y1="0" x2={cursorX} y2="112" stroke="#f1f3f5" strokeWidth="1.2" opacity="0.85" />
         </svg>
       </div>
@@ -110,7 +136,15 @@ export default function TelemetryCharts({ primary, comparison, sampleIndex, onSc
             <strong style={{ color: '#ff2a2a' }}>BRK {pSample.brake}%</strong>
           </span>
         </div>
-        <svg viewBox={`0 0 ${width} 84`} width="100%" height="84" onClick={handleSvgClick} style={{ cursor: 'crosshair' }}>
+        <svg
+          viewBox={`0 0 ${width} 84`}
+          width="100%"
+          height="84"
+          onClick={handleSvgClick}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          style={{ cursor: 'crosshair' }}
+        >
           {[100, 50, 0].map((val) => {
             const y = 84 - (val / 100) * 74 - 5;
             return (
@@ -134,6 +168,9 @@ export default function TelemetryCharts({ primary, comparison, sampleIndex, onSc
             strokeWidth="1.8"
             points={buildPolyline(primary.samples, (s) => s.brake, width, 84, 0, 100, padLeft)}
           />
+          {hoverX !== null && (
+            <line x1={hoverX} y1="0" x2={hoverX} y2="84" stroke="#00d2be" strokeWidth="1" strokeDasharray="3 2" />
+          )}
           <line x1={cursorX} y1="0" x2={cursorX} y2="84" stroke="#f1f3f5" strokeWidth="1.2" opacity="0.85" />
         </svg>
       </div>
@@ -148,7 +185,15 @@ export default function TelemetryCharts({ primary, comparison, sampleIndex, onSc
             <strong style={{ color: '#00d2be' }}>{pSample.latG}G</strong>
           </span>
         </div>
-        <svg viewBox={`0 0 ${width} 76`} width="100%" height="76" onClick={handleSvgClick} style={{ cursor: 'crosshair' }}>
+        <svg
+          viewBox={`0 0 ${width} 76`}
+          width="100%"
+          height="76"
+          onClick={handleSvgClick}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          style={{ cursor: 'crosshair' }}
+        >
           {[8, 4].map((val) => {
             const y = 76 - ((val - 1) / 7) * 66 - 5;
             return (
@@ -173,6 +218,9 @@ export default function TelemetryCharts({ primary, comparison, sampleIndex, onSc
             opacity="0.8"
             points={buildPolyline(primary.samples, (s) => s.latG, width, 76, 0, 5.5, padLeft)}
           />
+          {hoverX !== null && (
+            <line x1={hoverX} y1="0" x2={hoverX} y2="76" stroke="#00d2be" strokeWidth="1" strokeDasharray="3 2" />
+          )}
           <line x1={cursorX} y1="0" x2={cursorX} y2="76" stroke="#f1f3f5" strokeWidth="1.2" opacity="0.85" />
         </svg>
       </div>
