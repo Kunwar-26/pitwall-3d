@@ -17,6 +17,7 @@ export default function App() {
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [colorMode, setColorMode] = useState('speed');
   const [cameraPreset, setCameraPreset] = useState('overview');
+  const [trackView, setTrackView] = useState(false);
 
   useEffect(() => {
     fetch('/api/circuits')
@@ -183,7 +184,16 @@ export default function App() {
             <span className="panel-title">
               3D Spatial Circuit — {telemetry?.circuit?.name || 'Loading...'}
             </span>
-            <div style={{ display: 'flex', gap: '6px' }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <label className="toggle-switch">
+                <input
+                  type="checkbox"
+                  checked={trackView}
+                  onChange={(e) => setTrackView(e.target.checked)}
+                />
+                <span className="toggle-slider" />
+                <span className="toggle-label">Track View</span>
+              </label>
               <button
                 className={cameraPreset === 'overview' ? 'active' : ''}
                 onClick={() => setCameraPreset('overview')}
@@ -216,6 +226,7 @@ export default function App() {
               sampleIndex={sampleIndex}
               colorMode={colorMode}
               cameraPreset={cameraPreset}
+              trackView={trackView}
             />
           )}
 
