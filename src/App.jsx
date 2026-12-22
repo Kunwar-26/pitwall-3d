@@ -77,14 +77,14 @@ export default function App() {
           </div>
           <div className="session-tag">
             <span className="session-dot" />
-            PIT-WALL TELEMETRY
+            Pit-Wall Telemetry
           </div>
         </div>
 
         <div className="toolbar-controls">
           <div className="inline-select">
-            <span>CIRCUIT</span>
-            <select value={selectedCircuit} onChange={(e) => setSelectedCircuit(e.target.value)}>
+            <span>Circuit</span>
+            <select aria-label="Circuit" value={selectedCircuit} onChange={(e) => setSelectedCircuit(e.target.value)}>
               {circuits.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.shortName} ({c.country})
@@ -94,8 +94,8 @@ export default function App() {
           </div>
 
           <div className="inline-select">
-            <span>DRV 1</span>
-            <select value={driver1} onChange={(e) => setDriver1(e.target.value)}>
+            <span>Primary</span>
+            <select aria-label="Primary driver" value={driver1} onChange={(e) => setDriver1(e.target.value)}>
               {drivers.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.id} · {d.name}
@@ -105,8 +105,8 @@ export default function App() {
           </div>
 
           <div className="inline-select">
-            <span>DRV 2</span>
-            <select value={driver2} onChange={(e) => setDriver2(e.target.value)}>
+            <span>Compare</span>
+            <select aria-label="Compare driver" value={driver2} onChange={(e) => setDriver2(e.target.value)}>
               {drivers.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.id} · {d.name}
@@ -116,9 +116,9 @@ export default function App() {
           </div>
 
           <div className="inline-select">
-            <span>TRACE</span>
-            <select value={colorMode} onChange={(e) => setColorMode(e.target.value)}>
-              <option value="speed">Speed Heatmap</option>
+            <span>Heatmap</span>
+            <select aria-label="Heatmap mode" value={colorMode} onChange={(e) => setColorMode(e.target.value)}>
+              <option value="speed">Speed</option>
               <option value="inputs">Throttle / Brake</option>
             </select>
           </div>
@@ -160,19 +160,19 @@ export default function App() {
                   className={cameraPreset === 'overview' ? 'active' : ''}
                   onClick={() => setCameraPreset('overview')}
                 >
-                  OVERVIEW
+                  Overview
                 </button>
                 <button
                   className={cameraPreset === 'top' ? 'active' : ''}
                   onClick={() => setCameraPreset('top')}
                 >
-                  TOP
+                  Top
                 </button>
                 <button
                   className={cameraPreset === 'chase' ? 'active' : ''}
                   onClick={() => setCameraPreset('chase')}
                 >
-                  CHASE
+                  Chase
                 </button>
               </div>
             </div>
@@ -198,31 +198,32 @@ export default function App() {
               <div>
                 {colorMode === 'speed' ? (
                   <>
-                    <span>70 KM/H</span>
+                    <span>70 km/h</span>
                     <span className="heatmap-bar" />
-                    <span>355 KM/H</span>
+                    <span>355 km/h</span>
                   </>
                 ) : (
                   <>
-                    <span style={{ color: '#00e676' }}>■ FULL THROTTLE</span>
+                    <span style={{ color: '#00e676' }}>Full Throttle</span>
                     {' · '}
-                    <span style={{ color: '#ffb800' }}>■ COAST</span>
+                    <span style={{ color: '#ffb800' }}>Coast</span>
                     {' · '}
-                    <span style={{ color: '#ff2a2a' }}>■ BRAKING</span>
+                    <span style={{ color: '#ff2a2a' }}>Braking</span>
                   </>
                 )}
               </div>
               <div>
-                DIST: {currentSample ? `${currentSample.distanceM} M` : '--'} · ORBIT / ZOOM ENABLED
+                Distance: {currentSample ? `${currentSample.distanceM} m` : '--'}
               </div>
             </div>
 
             <div className="scrubber-row">
               <button className="play-btn" onClick={() => setPlaying((p) => !p)}>
-                {playing ? 'PAUSE' : 'PLAY'}
+                {playing ? 'Pause' : 'Play'}
               </button>
               <input
                 type="range"
+                aria-label="Lap progress"
                 min={0}
                 max={Math.max(0, (primary?.samples?.length || 1) - 1)}
                 value={sampleIndex}
@@ -267,7 +268,7 @@ export default function App() {
             </div>
 
             <div className="delta-box">
-              <span className="delta-label">LIVE DELTA</span>
+              <span className="delta-label">Live Delta</span>
               <span
                 className="delta-val"
                 style={{ color: currentDelta <= 0 ? 'var(--emerald)' : 'var(--f1-red)' }}
@@ -351,7 +352,7 @@ export default function App() {
                 const faster = sec <= cmpSec;
                 return (
                   <div key={idx} className="sector-cell">
-                    <div className="sector-cell-label">SECTOR {idx + 1}</div>
+                    <div className="sector-cell-label">Sector {idx + 1}</div>
                     <div className="sector-cell-time">{sec.toFixed(3)}s</div>
                     <div
                       className="sector-bar"

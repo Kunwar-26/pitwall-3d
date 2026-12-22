@@ -46,7 +46,7 @@ export default function TelemetryCharts({ primary, comparison, sampleIndex, onSc
       {/* Speed Trace */}
       <div className="chart-panel">
         <div className="chart-header">
-          <span>SPEED TRACE (KM/H)</span>
+          <span>Speed (km/h)</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
             <span className="driver-tag-inline">
               <span className="driver-swatch" style={{ background: primary.driver.color }} />
@@ -103,7 +103,7 @@ export default function TelemetryCharts({ primary, comparison, sampleIndex, onSc
       {/* Throttle & Brake */}
       <div className="chart-panel">
         <div className="chart-header">
-          <span>THROTTLE / BRAKE (%)</span>
+          <span>Throttle &amp; Brake (%)</span>
           <span>
             <strong style={{ color: '#00e676' }}>THR {pSample.throttle}%</strong>
             {' · '}
@@ -141,7 +141,7 @@ export default function TelemetryCharts({ primary, comparison, sampleIndex, onSc
       {/* Gear & Lateral G */}
       <div className="chart-panel">
         <div className="chart-header">
-          <span>GEAR (1–8) &amp; LATERAL G</span>
+          <span>Gear (1–8) &amp; Lateral G</span>
           <span>
             <strong style={{ color: '#ffb800' }}>G{pSample.gear}</strong>
             {' · '}
