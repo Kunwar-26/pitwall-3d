@@ -73,7 +73,7 @@ export function GForceCircle({ samples, sampleIndex }) {
   );
 }
 
-export default function TelemetryCharts({ primary, comparison, deltaSeries, sampleIndex, onScrub }) {
+export default function TelemetryCharts({ primary, comparison, comparisons = [], deltaSeries, sampleIndex, onScrub }) {
   const [hoverIndex, setHoverIndex] = useState(null);
 
   if (!primary?.samples?.length) return null;
@@ -86,7 +86,7 @@ export default function TelemetryCharts({ primary, comparison, deltaSeries, samp
   const hoverX = hoverIndex !== null ? padLeft + (hoverIndex / Math.max(1, n - 1)) * (width - padLeft) : null;
 
   const pSample = primary.samples[activeIdx] || primary.samples[0];
-  const cSample = comparison?.samples?.[activeIdx];
+  const activeComparisons = comparisons.length ? comparisons : comparison ? [comparison] : [];
   const dSample = deltaSeries?.[activeIdx]?.deltaSec ?? 0;
 
   const idxFromEvent = (e) => {
@@ -115,17 +115,21 @@ export default function TelemetryCharts({ primary, comparison, deltaSeries, samp
               <span style={{ color: 'var(--cyan)', marginLeft: '8px' }}>@{pSample.distanceM}m</span>
             )}
           </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span className="driver-tag-inline">
               <span className="driver-swatch" style={{ background: primary.driver.color }} />
               {primary.driver.id} {pSample.speed}
             </span>
-            {cSample && (
-              <span className="driver-tag-inline">
-                <span className="driver-swatch" style={{ background: comparison.driver.color }} />
-                {comparison.driver.id} {cSample.speed}
-              </span>
-            )}
+            {activeComparisons.map((cmp) => {
+              const s = cmp.samples?.[activeIdx];
+              if (!s) return null;
+              return (
+                <span key={cmp.driver.id} className="driver-tag-inline">
+                  <span className="driver-swatch" style={{ background: cmp.driver.color }} />
+                  {cmp.driver.id} {s.speed}
+                </span>
+              );
+            })}
           </span>
         </div>
         <svg
@@ -156,16 +160,17 @@ export default function TelemetryCharts({ primary, comparison, deltaSeries, samp
             );
           })}
           <path d={buildAreaPath(primary.samples, (s) => s.speed, width, 98, 60, 360, padLeft)} fill="url(#speedFill)" />
-          {comparison?.samples && (
+          {activeComparisons.map((cmp) => (
             <polyline
+              key={cmp.driver.id}
               fill="none"
-              stroke={comparison.driver.color}
+              stroke={cmp.driver.color}
               strokeWidth="1.5"
               strokeDasharray="4 3"
-              opacity="0.85"
-              points={buildPolyline(comparison.samples, (s) => s.speed, width, 98, 60, 360, padLeft)}
+              opacity="0.88"
+              points={buildPolyline(cmp.samples, (s) => s.speed, width, 98, 60, 360, padLeft)}
             />
-          )}
+          ))}
           <polyline
             fill="none"
             stroke={primary.driver.color}

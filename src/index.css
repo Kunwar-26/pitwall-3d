@@ -251,17 +251,10 @@ input:focus-visible,
 }
 
 .tower-row {
-  display: grid;
-  grid-template-columns: 22px 4px 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border: none;
   border-bottom: 1px solid var(--border);
   background: transparent;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
   width: 100%;
   transition: background 0.12s;
 }
@@ -273,6 +266,41 @@ input:focus-visible,
 .tower-row.is-primary {
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.tower-focus-btn {
+  display: grid;
+  grid-template-columns: 18px 4px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 10px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  flex: 1;
+}
+
+.cmp-toggle-btn {
+  margin-right: 8px;
+  padding: 3px 7px;
+  min-width: 34px;
+  min-height: 26px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cmp-toggle-btn.active {
+  background: var(--f1-red);
+  border-color: var(--f1-red);
+  color: #ffffff;
 }
 
 .tower-pos {

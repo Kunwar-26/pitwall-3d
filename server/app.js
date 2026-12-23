@@ -25,21 +25,32 @@ export function createApp() {
     }
 
     const primaryId = (req.query.driver || 'VER').toUpperCase();
-    const compareId = (req.query.driver2 || 'LEC').toUpperCase();
+    const rawDrivers = req.query.drivers
+      ? req.query.drivers.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)
+      : [primaryId, (req.query.driver2 || 'LEC').toUpperCase()];
 
+    const uniqueIds = [...new Set([primaryId, ...rawDrivers])];
     const primaryDriver = DRIVERS.find((d) => d.id === primaryId) || DRIVERS[0];
-    const compareDriver = DRIVERS.find((d) => d.id === compareId) || DRIVERS[1];
+    const compareDrivers = uniqueIds
+      .filter((id) => id !== primaryDriver.id)
+      .map((id) => DRIVERS.find((d) => d.id === id))
+      .filter(Boolean);
 
-    const primary = generateDriverTelemetry(circuit, primaryDriver);
-    const comparison = generateDriverTelemetry(circuit, compareDriver);
+    if (compareDrivers.length === 0) {
+      compareDrivers.push(DRIVERS.find((d) => d.id !== primaryDriver.id) || DRIVERS[1]);
+    }
+
+    const telemetryById = {};
+    DRIVERS.forEach((d) => {
+      telemetryById[d.id] = generateDriverTelemetry(circuit, d);
+    });
+
+    const primary = telemetryById[primaryDriver.id];
+    const comparisons = compareDrivers.map((d) => telemetryById[d.id]);
+    const comparison = comparisons[0];
 
     const allLaps = DRIVERS.map((d) => {
-      const t =
-        d.id === primaryDriver.id
-          ? primary
-          : d.id === compareDriver.id
-          ? comparison
-          : generateDriverTelemetry(circuit, d);
+      const t = telemetryById[d.id];
       return {
         id: d.id,
         name: d.name,
@@ -67,6 +78,7 @@ export function createApp() {
       circuit,
       primary,
       comparison,
+      comparisons,
       deltaSeries,
       standings,
     });

@@ -7,7 +7,7 @@ export default function App() {
   const [drivers, setDrivers] = useState([]);
   const [selectedCircuit, setSelectedCircuit] = useState('monza');
   const [driver1, setDriver1] = useState('VER');
-  const [driver2, setDriver2] = useState('LEC');
+  const [compareDrivers, setCompareDrivers] = useState(['LEC', 'NOR']);
   const [telemetry, setTelemetry] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -33,7 +33,8 @@ export default function App() {
   useEffect(() => {
     setLoading(true);
     setError('');
-    fetch(`/api/circuits/${selectedCircuit}/telemetry?driver=${driver1}&driver2=${driver2}`)
+    const allDrivers = [driver1, ...compareDrivers.filter((d) => d !== driver1)].join(',');
+    fetch(`/api/circuits/${selectedCircuit}/telemetry?driver=${driver1}&drivers=${encodeURIComponent(allDrivers)}`)
       .then((res) => {
         if (!res.ok) throw new Error('Telemetry fetch failed');
         return res.json();
@@ -47,7 +48,7 @@ export default function App() {
         setError(err.message);
         setLoading(false);
       });
-  }, [selectedCircuit, driver1, driver2]);
+  }, [selectedCircuit, driver1, compareDrivers]);
 
   useEffect(() => {
     if (!playing || !telemetry?.primary?.samples?.length) return;
@@ -61,8 +62,19 @@ export default function App() {
 
   const primary = telemetry?.primary;
   const comparison = telemetry?.comparison;
+  const comparisons = telemetry?.comparisons || [];
   const currentSample = primary?.samples?.[sampleIndex];
   const standings = telemetry?.standings || [];
+
+  const toggleCompareDriver = (id) => {
+    if (id === driver1) return;
+    setCompareDrivers((prev) => {
+      if (prev.includes(id)) {
+        return prev.length > 1 ? prev.filter((d) => d !== id) : prev;
+      }
+      return [...prev, id];
+    });
+  };
 
   const rpmRatio = currentSample ? Math.max(0, Math.min(1, (currentSample.rpm - 9000) / 3500)) : 0;
   const activeLeds = Math.round(rpmRatio * 12);
@@ -106,10 +118,17 @@ export default function App() {
 
           <div className="inline-select">
             <span>Compare</span>
-            <select aria-label="Compare driver" value={driver2} onChange={(e) => setDriver2(e.target.value)}>
+            <select
+              aria-label="Compare driver"
+              value={compareDrivers[0] || 'LEC'}
+              onChange={(e) => {
+                const chosen = e.target.value;
+                setCompareDrivers((prev) => [chosen, ...prev.filter((d) => d !== chosen && d !== driver1)]);
+              }}
+            >
               {drivers.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.id} · {d.name}
+                  {d.id} · {d.name} ({compareDrivers.length} active)
                 </option>
               ))}
             </select>
@@ -144,33 +163,46 @@ export default function App() {
         <aside className="tower-pane">
           <div className="tower-header">
             <span>Timing Tower</span>
-            <span className="tower-hint">Click to focus</span>
+            <span className="tower-hint">Click P1 · +CMP</span>
           </div>
           <div className="tower-list">
             {standings.map((row) => {
               const isPrimary = row.id === driver1;
-              const isCompare = row.id === driver2;
+              const isCompare = !isPrimary && compareDrivers.includes(row.id);
               return (
-                <button
+                <div
                   key={row.id}
                   className={`tower-row ${isPrimary ? 'is-primary' : ''}`}
-                  onClick={() => setDriver1(row.id)}
                 >
-                  <span className="tower-pos">{row.pos}</span>
-                  <span className="tower-pip" style={{ background: row.color }} />
-                  <div>
-                    <div className="tower-driver">
-                      <span>{row.id}</span>
-                      {isPrimary && <span className="tower-tag">P1</span>}
-                      {isCompare && <span className="tower-tag">CMP</span>}
+                  <button
+                    className="tower-focus-btn"
+                    onClick={() => setDriver1(row.id)}
+                    aria-label={`Set ${row.name} as primary driver`}
+                  >
+                    <span className="tower-pos">{row.pos}</span>
+                    <span className="tower-pip" style={{ background: row.color }} />
+                    <div>
+                      <div className="tower-driver">
+                        <span>{row.id}</span>
+                        {isPrimary && <span className="tower-tag">P1</span>}
+                      </div>
+                      <div className="tower-team">{row.team}</div>
                     </div>
-                    <div className="tower-team">{row.team}</div>
-                  </div>
-                  <div>
-                    <div className="tower-time">{row.lapTimeFormatted}</div>
-                    <div className="tower-gap">{row.gapSec === 0 ? 'LEADER' : `+${row.gapSec.toFixed(3)}s`}</div>
-                  </div>
-                </button>
+                    <div>
+                      <div className="tower-time">{row.lapTimeFormatted}</div>
+                      <div className="tower-gap">{row.gapSec === 0 ? 'LEADER' : `+${row.gapSec.toFixed(3)}s`}</div>
+                    </div>
+                  </button>
+                  {!isPrimary && (
+                    <button
+                      className={`cmp-toggle-btn ${isCompare ? 'active' : ''}`}
+                      onClick={() => toggleCompareDriver(row.id)}
+                      aria-label={`${isCompare ? 'Remove' : 'Add'} ${row.id} comparison`}
+                    >
+                      {isCompare ? 'CMP' : '+'}
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -231,6 +263,7 @@ export default function App() {
               <TrackScene3D
                 primary={primary}
                 comparison={comparison}
+                comparisons={comparisons}
                 sampleIndex={sampleIndex}
                 colorMode={colorMode}
                 cameraPreset={cameraPreset}
@@ -345,6 +378,7 @@ export default function App() {
           <TelemetryCharts
             primary={primary}
             comparison={comparison}
+            comparisons={comparisons}
             deltaSeries={telemetry?.deltaSeries}
             sampleIndex={sampleIndex}
             onScrub={(idx) => {
