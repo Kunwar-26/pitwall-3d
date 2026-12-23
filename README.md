@@ -1,18 +1,20 @@
 # F1 Speed Analyser
 
+**Live Demo:** [https://f1-speed-analyser.vercel.app](https://f1-speed-analyser.vercel.app)
+
 Interactive Formula 1 telemetry and speed visualization web app with **3D spatial rendering**, built with **React**, **Three.js**, and **Express**.
 
 ## Features
 
-- **3D Spatial Circuit Renderer (Three.js):** Interactive 3D track spline with elevation, vertex-colored speed heatmap (or throttle/brake zones), start/finish marker, OrbitControls, and camera presets (`Overview`, `Top-Down`, `Chase Cam`).
-- **Real-Time Lap Playback & Comparison:** Compare two drivers (`VER`, `LEC`, `NOR`, `HAM`, `PIA`) across iconic F1 circuits (`Monza`, `Silverstone`, `Spa-Francorchamps`, `Suzuka`) with live delta timing.
-- **Synchronized Telemetry Traces:** Interactive SVG charts for Speed (km/h), Throttle & Brake (%), Gear & Lateral G-force — click any chart or scrub the timeline to inspect any point on the 3D circuit.
-- **Express REST API:** Serves circuit metadata and physics-inspired lap telemetry via `/api/circuits` and `/api/circuits/:id/telemetry`.
+- **3D Spatial Circuit Renderer (Three.js):** Interactive 3D track spline with elevation, speed/input heatmaps, **Track View** (tarmac, white track-limit lines, red-and-white kerbs, starting grid, pit wall, floodlight towers, and grandstands), detailed 3D F1 car models, `OrbitControls`, and `Overview` / `Top` / `Chase` camera presets.
+- **Multi-Driver Grid Comparison:** Compare 2 to 5 drivers (`VER`, `LEC`, `NOR`, `HAM`, `PIA`) simultaneously on the 3D circuit and in the **Speed (km/h)** trace via the interactive **Timing Tower**.
+- **Garage Telemetry & Dual Themes:** Synchronized **Speed**, **Live Delta (`Δs`)**, and **Throttle & Brake** traces with hover crosshairs, a **G-Force Friction Circle**, Sector 1–3 splits, and **Night Race / Daylight Sheet** theme switching.
+- **Express REST API (Vercel Serverless Ready):** Serves circuit metadata, standings, and physics-inspired lap telemetry via `/api/circuits` and `/api/circuits/:id/telemetry`.
 
 ## Tech Stack
 
 - **Frontend:** React 19, Vite, Three.js
-- **Backend:** Express.js, Node.js
+- **Backend:** Express.js, Node.js (deployed via Vercel Serverless Functions)
 
 ## Getting Started
 
