@@ -11,6 +11,18 @@ export const DRIVERS = [
   { id: 'PIA', name: 'Oscar Piastri', team: 'McLaren', color: '#FFB000', paceFactor: 1.002, brakingSkill: 0.975 },
 ];
 
+export const TYRE_COMPOUNDS = {
+  SOFT: { id: 'SOFT', label: 'Soft (C5)', color: '#e84a27', paceBonus: 1.012, degPerLap: 2.6, tempC: 104 },
+  MEDIUM: { id: 'MEDIUM', label: 'Medium (C3)', color: '#f59e0b', paceBonus: 1.004, degPerLap: 1.45, tempC: 96 },
+  HARD: { id: 'HARD', label: 'Hard (C1)', color: '#f4f1ea', paceBonus: 0.996, degPerLap: 0.85, tempC: 89 },
+};
+
+export const PIT_STRATEGIES = [
+  { id: '1-stop-sm', name: '1-Stop · S → M', pitLaps: [18], stints: ['SOFT', 'MEDIUM'] },
+  { id: '1-stop-mh', name: '1-Stop · M → H', pitLaps: [24], stints: ['MEDIUM', 'HARD'] },
+  { id: '2-stop-sms', name: '2-Stop · S → M → S', pitLaps: [14, 34], stints: ['SOFT', 'MEDIUM', 'SOFT'] },
+];
+
 export const CIRCUITS = [
   {
     id: 'monza',
@@ -21,27 +33,28 @@ export const CIRCUITS = [
     corners: 11,
     lapRecord: '1:21.046',
     topSpeedKmh: 356,
+    totalLaps: 53,
     drsZones: [
       [0.02, 0.16],
       [0.52, 0.67],
     ],
     controlPoints: [
       [0, 0, 0],
-      [18, 0, 0],
-      [34, 0.2, 0.5],
-      [36, 0.2, 4],
-      [33, 0.1, 6],
-      [28, 0.3, 14],
-      [20, 0.5, 22],
-      [12, 0.4, 21],
-      [9, 0.3, 17],
-      [4, 0.2, 20],
-      [-6, 0.1, 24],
-      [-18, 0, 22],
-      [-28, -0.2, 16],
-      [-32, -0.2, 8],
-      [-25, 0, 2],
-      [-14, 0, -1],
+      [26, 0, 0],
+      [48, 0.2, 1.5],
+      [50, 0.2, 8],
+      [44, 0.1, 13],
+      [38, 0.3, 22],
+      [28, 0.5, 32],
+      [17, 0.4, 30],
+      [12, 0.3, 24],
+      [5, 0.2, 29],
+      [-9, 0.1, 34],
+      [-26, 0, 30],
+      [-40, -0.2, 22],
+      [-44, -0.2, 11],
+      [-35, 0, 2],
+      [-20, 0, -1],
     ],
   },
   {
@@ -53,27 +66,28 @@ export const CIRCUITS = [
     corners: 18,
     lapRecord: '1:27.097',
     topSpeedKmh: 332,
+    totalLaps: 52,
     drsZones: [
       [0.14, 0.27],
       [0.64, 0.78],
     ],
     controlPoints: [
       [0, 0, 0],
-      [14, 0.2, -2],
-      [24, 0.4, 4],
-      [20, 0.3, 12],
-      [14, 0.1, 10],
-      [10, 0.1, 18],
-      [22, 0.5, 24],
-      [26, 0.6, 16],
-      [18, 0.4, 6],
-      [6, 0.2, 22],
-      [-8, 0.1, 25],
-      [-18, 0.3, 18],
-      [-24, 0.5, 10],
-      [-28, 0.4, 0],
-      [-20, 0.2, -8],
-      [-10, 0, -5],
+      [20, 0.2, -3],
+      [34, 0.4, 6],
+      [28, 0.3, 18],
+      [18, 0.1, 15],
+      [14, 0.1, 26],
+      [31, 0.5, 34],
+      [37, 0.6, 22],
+      [25, 0.4, 9],
+      [8, 0.2, 32],
+      [-12, 0.1, 36],
+      [-26, 0.3, 26],
+      [-34, 0.5, 14],
+      [-40, 0.4, 0],
+      [-28, 0.2, -12],
+      [-14, 0, -7],
     ],
   },
   {
@@ -85,27 +99,28 @@ export const CIRCUITS = [
     corners: 19,
     lapRecord: '1:44.701',
     topSpeedKmh: 344,
+    totalLaps: 44,
     drsZones: [
       [0.12, 0.28],
       [0.82, 0.96],
     ],
     controlPoints: [
       [0, 0, 0],
-      [12, -0.5, 2],
-      [16, 1.8, 8],
-      [26, 3.6, 16],
-      [34, 4.2, 22],
-      [30, 3.8, 28],
-      [20, 3.2, 25],
-      [14, 2.4, 30],
-      [2, 1.5, 26],
-      [-10, 0.8, 22],
-      [-22, 0.4, 26],
-      [-30, 0.2, 18],
-      [-26, 0.5, 8],
-      [-18, 0.3, 2],
-      [-10, 0.1, -4],
-      [-4, 0, -2],
+      [17, -0.5, 3],
+      [23, 1.8, 12],
+      [37, 3.6, 23],
+      [48, 4.2, 31],
+      [42, 3.8, 40],
+      [28, 3.2, 35],
+      [19, 2.4, 42],
+      [3, 1.5, 36],
+      [-14, 0.8, 31],
+      [-31, 0.4, 36],
+      [-42, 0.2, 25],
+      [-36, 0.5, 11],
+      [-25, 0.3, 3],
+      [-14, 0.1, -6],
+      [-6, 0, -3],
     ],
   },
   {
@@ -117,26 +132,27 @@ export const CIRCUITS = [
     corners: 18,
     lapRecord: '1:30.983',
     topSpeedKmh: 328,
+    totalLaps: 53,
     drsZones: [
       [0.88, 0.99],
     ],
     controlPoints: [
       [0, 0, 0],
-      [16, -0.2, 0],
-      [26, 0.1, 6],
-      [22, 0.4, 12],
-      [16, 0.6, 10],
-      [12, 0.8, 16],
-      [6, 1.1, 14],
-      [0, 1.4, 22],
-      [-12, 1.8, 26],
-      [-24, 1.2, 20],
-      [-28, 0.6, 10],
-      [-18, 0.2, 4],
-      [-8, 1.2, -2],
-      [-18, 0.8, -10],
-      [-24, 0.4, -4],
-      [-12, 0.1, -2],
+      [22, -0.2, 0],
+      [36, 0.1, 9],
+      [31, 0.4, 18],
+      [22, 0.6, 15],
+      [17, 0.8, 24],
+      [8, 1.1, 21],
+      [0, 1.4, 32],
+      [-17, 1.8, 36],
+      [-34, 1.2, 28],
+      [-40, 0.6, 14],
+      [-25, 0.2, 6],
+      [-11, 1.2, -4],
+      [-25, 0.8, -14],
+      [-34, 0.4, -6],
+      [-17, 0.1, -3],
     ],
   },
 ];
@@ -198,7 +214,8 @@ function computeRpm(speedKmh, gear) {
 /**
  * Generates physics-inspired lap telemetry for a given circuit and driver.
  */
-export function generateDriverTelemetry(circuit, driver, numSamples = 240) {
+export function generateDriverTelemetry(circuit, driver, numSamples = 240, compoundId = 'SOFT') {
+  const compound = TYRE_COMPOUNDS[compoundId] || TYRE_COMPOUNDS.SOFT;
   const pts = sampleClosedSpline(circuit.controlPoints, numSamples);
   const curvatures = new Array(numSamples).fill(0);
 
@@ -219,8 +236,8 @@ export function generateDriverTelemetry(circuit, driver, numSamples = 240) {
   const targetSpeeds = new Array(numSamples).fill(circuit.topSpeedKmh);
   for (let i = 0; i < numSamples; i++) {
     const k = curvatures[i];
-    const cornerSpeed = Math.max(68, Math.min(circuit.topSpeedKmh, 345 / (1 + k * 7.2)));
-    targetSpeeds[i] = cornerSpeed * driver.paceFactor;
+    const cornerSpeed = Math.max(68, Math.min(circuit.topSpeedKmh, 345 / (1 + k * 9.5)));
+    targetSpeeds[i] = cornerSpeed * driver.paceFactor * compound.paceBonus;
   }
 
   // Backward pass: braking deceleration limit
@@ -300,8 +317,23 @@ export function generateDriverTelemetry(circuit, driver, numSamples = 240) {
     return `${mins}:${rem}`;
   };
 
+  const avgLatG = samples.reduce((acc, s) => acc + s.latG, 0) / samples.length;
+  const wearMultiplier = 0.85 + avgLatG * 0.22;
+  const degRatePct = Number((compound.degPerLap * wearMultiplier).toFixed(2));
+  const optimalStintLaps = Math.max(8, Math.round(62 / degRatePct));
+
   return {
     driver,
+    compound,
+    tyre: {
+      compound: compound.id,
+      label: compound.label,
+      color: compound.color,
+      tempC: compound.tempC,
+      degPerLapPct: degRatePct,
+      timeLossPerLapSec: Number((degRatePct * 0.045).toFixed(3)),
+      optimalStintLaps,
+    },
     lapTimeSec: Number(elapsedSec.toFixed(3)),
     lapTimeFormatted: formatLap(elapsedSec),
     sectors: sectorTimes.map((s) => Number(s.toFixed(3))),

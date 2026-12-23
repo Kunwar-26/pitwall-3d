@@ -8,6 +8,10 @@ export default function App() {
   const [selectedCircuit, setSelectedCircuit] = useState('monza');
   const [driver1, setDriver1] = useState('VER');
   const [compareDrivers, setCompareDrivers] = useState(['LEC', 'NOR']);
+  const [compound, setCompound] = useState('SOFT');
+  const [compounds, setCompounds] = useState([]);
+  const [strategies, setStrategies] = useState([]);
+  const [selectedStrategy, setSelectedStrategy] = useState('1-stop-sm');
   const [telemetry, setTelemetry] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -26,6 +30,8 @@ export default function App() {
       .then((data) => {
         setCircuits(data.circuits || []);
         setDrivers(data.drivers || []);
+        setCompounds(data.compounds || []);
+        setStrategies(data.strategies || []);
       })
       .catch(() => setError('Failed to connect to Express telemetry API.'));
   }, []);
@@ -34,7 +40,7 @@ export default function App() {
     setLoading(true);
     setError('');
     const allDrivers = [driver1, ...compareDrivers.filter((d) => d !== driver1)].join(',');
-    fetch(`/api/circuits/${selectedCircuit}/telemetry?driver=${driver1}&drivers=${encodeURIComponent(allDrivers)}`)
+    fetch(`/api/circuits/${selectedCircuit}/telemetry?driver=${driver1}&drivers=${encodeURIComponent(allDrivers)}&compound=${compound}`)
       .then((res) => {
         if (!res.ok) throw new Error('Telemetry fetch failed');
         return res.json();
@@ -48,7 +54,7 @@ export default function App() {
         setError(err.message);
         setLoading(false);
       });
-  }, [selectedCircuit, driver1, compareDrivers]);
+  }, [selectedCircuit, driver1, compareDrivers, compound]);
 
   const primary = telemetry?.primary;
   const comparison = telemetry?.comparison;
@@ -119,6 +125,17 @@ export default function App() {
               {drivers.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.id} · {d.name} ({compareDrivers.length} active)
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="inline-select">
+            <span>Tyre</span>
+            <select aria-label="Tyre compound" value={compound} onChange={(e) => setCompound(e.target.value)}>
+              {(compounds.length ? compounds : [{ id: 'SOFT', label: 'Soft (C5)' }, { id: 'MEDIUM', label: 'Medium (C3)' }, { id: 'HARD', label: 'Hard (C1)' }]).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
                 </option>
               ))}
             </select>
@@ -404,6 +421,65 @@ export default function App() {
               </div>
             )}
           </div>
+
+          {/* Tyre Degradation & Pit Strategy */}
+          {primary?.tyre && (
+            <div className="strategy-panel">
+              <div className="strategy-header">
+                <span className="strategy-title">
+                  <span className="driver-swatch" style={{ background: primary.tyre.color }} />
+                  Tyre Deg · {primary.tyre.label} ({primary.tyre.tempC}°C)
+                </span>
+                <select
+                  className="strategy-select"
+                  aria-label="Pit strategy"
+                  value={selectedStrategy}
+                  onChange={(e) => setSelectedStrategy(e.target.value)}
+                >
+                  {strategies.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="strategy-metrics">
+                <span>Wear: <strong>-{primary.tyre.degPerLapPct}%/lap</strong></span>
+                <span>Pace Loss: <strong>+{primary.tyre.timeLossPerLapSec}s/lap</strong></span>
+                <span>Stint: <strong>~{primary.tyre.optimalStintLaps} laps</strong></span>
+              </div>
+
+              {(() => {
+                const activeStrat = strategies.find((s) => s.id === selectedStrategy) || strategies[0];
+                const totalLaps = telemetry?.circuit?.totalLaps || 53;
+                if (!activeStrat) return null;
+                const bounds = [0, ...activeStrat.pitLaps, totalLaps];
+                const colorMap = { SOFT: '#e84a27', MEDIUM: '#f59e0b', HARD: '#d4cfc4' };
+                return (
+                  <div className="stint-bar-wrap">
+                    <div className="stint-bar">
+                      {activeStrat.stints.map((stintComp, idx) => {
+                        const laps = bounds[idx + 1] - bounds[idx];
+                        const pct = (laps / totalLaps) * 100;
+                        return (
+                          <div
+                            key={idx}
+                            className="stint-seg"
+                            style={{ width: `${pct}%`, background: colorMap[stintComp] || '#e84a27' }}
+                            title={`Stint ${idx + 1}: ${stintComp} (${laps} laps)`}
+                          />
+                        );
+                      })}
+                    </div>
+                    <div className="stint-caption">
+                      Pit Window: {activeStrat.pitLaps.map((l) => `Lap ${l}`).join(' · ')} ({totalLaps} laps)
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
         </aside>
       </main>
     </div>

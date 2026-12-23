@@ -1,6 +1,6 @@
 import express from 'express';
 import cors from 'cors';
-import { CIRCUITS, DRIVERS, generateDriverTelemetry } from './data/circuits.js';
+import { CIRCUITS, DRIVERS, TYRE_COMPOUNDS, PIT_STRATEGIES, generateDriverTelemetry } from './data/circuits.js';
 
 export function createApp() {
   const app = express();
@@ -15,6 +15,8 @@ export function createApp() {
     res.json({
       circuits: CIRCUITS.map(({ controlPoints, ...meta }) => meta),
       drivers: DRIVERS,
+      compounds: Object.values(TYRE_COMPOUNDS),
+      strategies: PIT_STRATEGIES,
     });
   });
 
@@ -25,6 +27,7 @@ export function createApp() {
     }
 
     const primaryId = (req.query.driver || 'VER').toUpperCase();
+    const compoundId = (req.query.compound || 'SOFT').toUpperCase();
     const rawDrivers = req.query.drivers
       ? req.query.drivers.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)
       : [primaryId, (req.query.driver2 || 'LEC').toUpperCase()];
@@ -42,7 +45,8 @@ export function createApp() {
 
     const telemetryById = {};
     DRIVERS.forEach((d) => {
-      telemetryById[d.id] = generateDriverTelemetry(circuit, d);
+      const cId = d.id === primaryDriver.id ? compoundId : 'MEDIUM';
+      telemetryById[d.id] = generateDriverTelemetry(circuit, d, 240, cId);
     });
 
     const primary = telemetryById[primaryDriver.id];
