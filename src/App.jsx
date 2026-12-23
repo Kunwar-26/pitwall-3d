@@ -85,7 +85,7 @@ export default function App() {
         <div className="brand-lockup">
           <div className="f1-slash">
             <span className="f1-slash-mark" />
-            <span>F1 // SPEED ANALYSER</span>
+            <span>PITWALL 3D</span>
           </div>
           <div className="session-tag">
             <span className="session-dot" />

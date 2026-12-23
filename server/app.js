@@ -8,7 +8,7 @@ export function createApp() {
   app.use(express.json());
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', service: 'f1-speed-analyser-api' });
+    res.json({ status: 'ok', service: 'pitwall-3d-api' });
   });
 
   app.get('/api/circuits', (_req, res) => {

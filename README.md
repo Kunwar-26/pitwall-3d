@@ -1,6 +1,6 @@
-# F1 Speed Analyser
+# PitWall 3D
 
-**Live Demo:** [https://f1-speed-analyser.vercel.app](https://f1-speed-analyser.vercel.app)
+**Live Demo:** [https://pitwall-3d.vercel.app](https://pitwall-3d.vercel.app)
 
 Interactive Formula 1 telemetry and speed visualization web app with **3D spatial rendering**, built with **React**, **Three.js**, and **Express**.
 
