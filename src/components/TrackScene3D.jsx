@@ -583,7 +583,7 @@ function buildTrackSurfaceGroup(curve, segments = 640, halfWidth = 2.0) {
  */
 function findContinuousProgressForTime(samples, targetTimeSec) {
   const n = samples.length;
-  if (!n) return 0;
+  if (!n || !Number.isFinite(targetTimeSec)) return 0;
   for (let i = 0; i < n; i++) {
     if (samples[i].timeSec >= targetTimeSec) {
       const prevIdx = Math.max(0, i - 1);
@@ -591,7 +591,8 @@ function findContinuousProgressForTime(samples, targetTimeSec) {
       const t1 = samples[i].timeSec;
       const span = Math.max(0.0001, t1 - t0);
       const frac = Math.max(0, Math.min(1, (targetTimeSec - t0) / span));
-      return ((prevIdx + frac) / n) % 1;
+      const res = ((prevIdx + frac) / n) % 1;
+      return Math.max(0, Math.min(0.9999, Number.isFinite(res) ? res : 0));
     }
   }
   return 0.999;
@@ -703,7 +704,7 @@ export default function TrackScene3D({
     const curve = new THREE.CatmullRomCurve3(centeredPts, true, 'catmullrom', 0.5);
 
     if (trackView) {
-      const trackSurface = buildTrackSurfaceGroup(curve, 640, 2.0);
+      const trackSurface = buildTrackSurfaceGroup(curve, 640, 2.35);
       scene.add(trackSurface);
     }
 
@@ -760,7 +761,7 @@ export default function TrackScene3D({
       scene.add(pylon);
     });
 
-    const carScale = trackView ? 0.78 : 1.05;
+    const carScale = trackView ? 0.7 : 1.0;
     const primaryCar = createF1CarMesh(primary.driver.color, carScale, 1);
     scene.add(primaryCar);
 
@@ -782,10 +783,9 @@ export default function TrackScene3D({
     scene.add(ringMesh);
 
     const up = new THREE.Vector3(0, 1, 0);
-    const laneOffsets = [-0.65, 0.65, -1.25, 1.25, 0];
+    const laneOffsets = [0, -1.25, 1.25, -0.62, 0.62];
     const yOffset = trackView ? 0.045 : 0.25;
     const nSamples = primary.samples.length;
-    // Complete 1 lap in ~14 seconds at 1x for crisp, readable 60fps motion
     const baseLapDurationSec = 14;
 
     let animId;
@@ -795,7 +795,7 @@ export default function TrackScene3D({
 
     const animate = (now) => {
       animId = requestAnimationFrame(animate);
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
       lastTime = now;
 
       if (dt > 0.032 && currentPixelRatio > 1) {
@@ -808,11 +808,12 @@ export default function TrackScene3D({
         slowFrames = 0;
       }
 
-      if (playingRef.current) {
+      if (playingRef.current && Number.isFinite(dt)) {
         progressRef.current = (progressRef.current + (dt * speedRef.current) / baseLapDurationSec) % 1;
       }
 
-      const t = progressRef.current;
+      const rawT = Number.isFinite(progressRef.current) ? progressRef.current : 0;
+      const t = Math.max(0, Math.min(0.9999, ((rawT % 1) + 1) % 1));
       const sampleIdx = Math.floor(t * nSamples) % nSamples;
 
       // Sync UI telemetry numbers at ~15Hz without causing 60fps React re-render stutter
