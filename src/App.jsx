@@ -50,16 +50,6 @@ export default function App() {
       });
   }, [selectedCircuit, driver1, compareDrivers]);
 
-  useEffect(() => {
-    if (!playing || !telemetry?.primary?.samples?.length) return;
-    const total = telemetry.primary.samples.length;
-    const intervalMs = Math.max(16, Math.round(45 / playbackSpeed));
-    const timer = setInterval(() => {
-      setSampleIndex((prev) => (prev + 1) % total);
-    }, intervalMs);
-    return () => clearInterval(timer);
-  }, [playing, playbackSpeed, telemetry]);
-
   const primary = telemetry?.primary;
   const comparison = telemetry?.comparison;
   const comparisons = telemetry?.comparisons || [];
@@ -265,6 +255,9 @@ export default function App() {
                 comparison={comparison}
                 comparisons={comparisons}
                 sampleIndex={sampleIndex}
+                playing={playing}
+                playbackSpeed={playbackSpeed}
+                onProgressTick={setSampleIndex}
                 colorMode={colorMode}
                 cameraPreset={cameraPreset}
                 trackView={trackView}

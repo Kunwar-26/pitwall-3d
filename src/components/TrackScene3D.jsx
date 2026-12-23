@@ -21,9 +21,6 @@ function throttleBrakeToColor(throttle, brake) {
   return new THREE.Color('#ffb800');
 }
 
-/**
- * Generates procedural tarmac & grass textures once in memory (zero network cost).
- */
 function createAsphaltTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
@@ -32,17 +29,15 @@ function createAsphaltTexture() {
   ctx.fillStyle = '#262930';
   ctx.fillRect(0, 0, 128, 128);
 
-  // Subtle rubbered-in racing groove down center
   const grad = ctx.createLinearGradient(0, 0, 128, 0);
   grad.addColorStop(0, 'rgba(0,0,0,0)');
-  grad.addColorStop(0.35, 'rgba(10,10,12,0.28)');
-  grad.addColorStop(0.5, 'rgba(8,8,10,0.4)');
-  grad.addColorStop(0.65, 'rgba(10,10,12,0.28)');
+  grad.addColorStop(0.35, 'rgba(10,10,12,0.26)');
+  grad.addColorStop(0.5, 'rgba(8,8,10,0.38)');
+  grad.addColorStop(0.65, 'rgba(10,10,12,0.26)');
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 128);
 
-  // Fine asphalt aggregate speckles
   for (let i = 0; i < 900; i++) {
     const x = (i * 73) % 128;
     const y = (i * 137) % 128;
@@ -54,7 +49,7 @@ function createAsphaltTexture() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 48);
+  tex.repeat.set(1, 64);
   return tex;
 }
 
@@ -65,15 +60,13 @@ function createTurfTexture(isLight) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = isLight ? '#b8c4ac' : '#182419';
   ctx.fillRect(0, 0, 128, 128);
-
-  // Mowed turf bands
   ctx.fillStyle = isLight ? '#aebba1' : '#1d2b1e';
   ctx.fillRect(0, 0, 64, 128);
 
-  for (let i = 0; i < 600; i++) {
+  for (let i = 0; i < 500; i++) {
     const x = (i * 53) % 128;
     const y = (i * 97) % 128;
-    ctx.fillStyle = isLight ? 'rgba(80,100,70,0.12)' : 'rgba(60,95,62,0.16)';
+    ctx.fillStyle = isLight ? 'rgba(80,100,70,0.1)' : 'rgba(60,95,62,0.14)';
     ctx.fillRect(x, y, 2, 2);
   }
 
@@ -100,12 +93,7 @@ function createCheckerTexture() {
   return tex;
 }
 
-/**
- * Builds a realistic, proportional 3D Formula 1 car mesh facing +Z
- * with sloped nose, halo + center pillar, sculpted sidepods, diffuser,
- * staggered front/rear Pirelli tyres, and grounded shadow disc.
- */
-function createF1CarMesh(teamColorHex, scale = 0.85, opacity = 1) {
+function createF1CarMesh(teamColorHex, scale = 0.78, opacity = 1) {
   const group = new THREE.Group();
   const isTransparent = opacity < 1;
 
@@ -148,7 +136,6 @@ function createF1CarMesh(teamColorHex, scale = 0.85, opacity = 1) {
     opacity,
   });
 
-  // Grounded contact shadow disc
   const shadowDisc = new THREE.Mesh(
     new THREE.CircleGeometry(1.15, 20),
     new THREE.MeshBasicMaterial({ color: 0x050608, transparent: true, opacity: 0.45 * opacity })
@@ -157,7 +144,6 @@ function createF1CarMesh(teamColorHex, scale = 0.85, opacity = 1) {
   shadowDisc.position.y = 0.015;
   group.add(shadowDisc);
 
-  // Underfloor & Venturi tunnels + rear diffuser
   const floor = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.045, 2.65), carbonMat);
   floor.position.set(0, 0.1, -0.05);
   group.add(floor);
@@ -167,18 +153,15 @@ function createF1CarMesh(teamColorHex, scale = 0.85, opacity = 1) {
   diffuser.rotation.x = 0.28;
   group.add(diffuser);
 
-  // Monocoque survival cell
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 2.05), bodyMat);
   body.position.set(0, 0.27, 0.02);
   group.add(body);
 
-  // Sloped nose cone (+Z front)
   const nose = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 1.02), bodyMat);
   nose.position.set(0, 0.21, 1.38);
   nose.rotation.x = 0.11;
   group.add(nose);
 
-  // Sculpted sidepods + recessed air intakes
   const sidepods = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.22, 1.08), bodyMat);
   sidepods.position.set(0, 0.25, -0.14);
   group.add(sidepods);
@@ -190,7 +173,6 @@ function createF1CarMesh(teamColorHex, scale = 0.85, opacity = 1) {
   intakeR.position.x = 0.37;
   group.add(intakeL, intakeR);
 
-  // Cockpit, driver helmet + visor, and Halo + center strut
   const cockpit = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.54), carbonMat);
   cockpit.position.set(0, 0.41, 0.08);
   group.add(cockpit);
@@ -221,14 +203,12 @@ function createF1CarMesh(teamColorHex, scale = 0.85, opacity = 1) {
   haloPillar.rotation.x = -0.35;
   group.add(halo, haloPillar);
 
-  // Engine airbox & tapered shark fin
   const airbox = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.28, 0.78), bodyMat);
   airbox.position.set(0, 0.47, -0.52);
   const sharkFin = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.24, 0.65), bodyMat);
   sharkFin.position.set(0, 0.55, -0.82);
   group.add(airbox, sharkFin);
 
-  // Multi-element Front Wing + sculpted endplates
   const frontMain = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.04, 0.32), carbonMat);
   frontMain.position.set(0, 0.1, 1.76);
   const frontFlap = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.038, 0.16), bodyMat);
@@ -240,7 +220,6 @@ function createF1CarMesh(teamColorHex, scale = 0.85, opacity = 1) {
   fwEndR.position.x = 0.75;
   group.add(frontMain, frontFlap, fwEndL, fwEndR);
 
-  // Rear Wing + DRS flap + beam wing + FIA rain light
   const rearMain = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.05, 0.26), carbonMat);
   rearMain.position.set(0, 0.67, -1.18);
   const rearDrs = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.042, 0.16), bodyMat);
@@ -257,7 +236,6 @@ function createF1CarMesh(teamColorHex, scale = 0.85, opacity = 1) {
   rainLight.position.set(0, 0.23, -1.32);
   group.add(rearMain, rearDrs, rwEndL, rwEndR, rainLight);
 
-  // Suspension wishbones
   const strutGeo = new THREE.BoxGeometry(1.14, 0.025, 0.055);
   const frontStrut = new THREE.Mesh(strutGeo, carbonMat);
   frontStrut.position.set(0, 0.22, 0.98);
@@ -265,7 +243,6 @@ function createF1CarMesh(teamColorHex, scale = 0.85, opacity = 1) {
   rearStrut.position.set(0, 0.22, -0.84);
   group.add(frontStrut, rearStrut);
 
-  // 4 Wheels: narrower fronts, wider rears + metallic wheel covers & Pirelli stripe
   const wheels = [];
   const wheelConfigs = [
     { pos: [-0.64, 0.23, 0.98], width: 0.22, side: -1 },
@@ -298,11 +275,10 @@ function createF1CarMesh(teamColorHex, scale = 0.85, opacity = 1) {
 }
 
 /**
- * Builds a realistic F1 circuit with textured asphalt, racing groove, gravel traps,
- * checkered start line, grid boxes, pit lane & garages, continuous barriers,
- * stepped grandstands, floodlight towers, and trackside trees (InstancedMesh).
+ * High-resolution (640-segment) smooth F1 circuit with continuous guardrails,
+ * textured asphalt, kerbs, runoff, pit lane, grandstands, floodlights, and trees.
  */
-function buildTrackSurfaceGroup(curve, segments = 320, halfWidth = 2.0) {
+function buildTrackSurfaceGroup(curve, segments = 640, halfWidth = 2.0) {
   const trackGroup = new THREE.Group();
   const up = new THREE.Vector3(0, 1, 0);
 
@@ -318,6 +294,7 @@ function buildTrackSurfaceGroup(curve, segments = 320, halfWidth = 2.0) {
   const edgeIndices = [];
   const runoffPositions = [];
   const runoffIndices = [];
+  const barrierOuterPts = [];
 
   for (let i = 0; i <= segments; i++) {
     const u = i / segments;
@@ -331,27 +308,28 @@ function buildTrackSurfaceGroup(curve, segments = 320, halfWidth = 2.0) {
     roadPositions.push(left.x, left.y + 0.02, left.z, right.x, right.y + 0.02, right.z);
     roadUVs.push(0, u, 1, u);
 
-    // White track-limit lines
     const edgeW = 0.09;
     const eLIn = pt.clone().addScaledVector(side, -(halfWidth - edgeW));
     const eRIn = pt.clone().addScaledVector(side, halfWidth - edgeW);
     edgeLPositions.push(left.x, left.y + 0.032, left.z, eLIn.x, eLIn.y + 0.032, eLIn.z);
     edgeRPositions.push(eRIn.x, eRIn.y + 0.032, eRIn.z, right.x, right.y + 0.032, right.z);
 
-    // Red & white FIA kerbs
     const kerbWidth = 0.34;
     const kLOut = pt.clone().addScaledVector(side, -(halfWidth + kerbWidth));
     const kROut = pt.clone().addScaledVector(side, halfWidth + kerbWidth);
     kerbLPositions.push(kLOut.x, kLOut.y + 0.035, kLOut.z, left.x, left.y + 0.035, left.z);
     kerbRPositions.push(right.x, right.y + 0.035, right.z, kROut.x, kROut.y + 0.035, kROut.z);
 
-    const isRed = Math.floor(i / 3) % 2 === 0;
+    const isRed = Math.floor(i / 6) % 2 === 0;
     const kc = isRed ? new THREE.Color('#d92b1e') : new THREE.Color('#f4f1ea');
     kerbColors.push(kc.r, kc.g, kc.b, kc.r, kc.g, kc.b);
 
-    // Outer gravel/runoff apron
     const rOut = pt.clone().addScaledVector(side, halfWidth + kerbWidth + 1.35);
     runoffPositions.push(kROut.x, kROut.y + 0.01, kROut.z, rOut.x, rOut.y + 0.01, rOut.z);
+
+    if (i < segments && i % 4 === 0) {
+      barrierOuterPts.push(pt.clone().addScaledVector(side, halfWidth + 1.72).add(new THREE.Vector3(0, 0.22, 0)));
+    }
 
     if (i < segments) {
       const base = i * 2;
@@ -398,6 +376,15 @@ function buildTrackSurfaceGroup(curve, segments = 320, halfWidth = 2.0) {
     new THREE.Mesh(runoffGeo, new THREE.MeshLambertMaterial({ color: 0x5c5549, side: THREE.DoubleSide }))
   );
 
+  // Smooth continuous outer guardrail tube (1 draw call, zero segmented boxes)
+  const barrierCurve = new THREE.CatmullRomCurve3(barrierOuterPts, true);
+  trackGroup.add(
+    new THREE.Mesh(
+      new THREE.TubeGeometry(barrierCurve, 320, 0.14, 5, true),
+      new THREE.MeshLambertMaterial({ color: 0xc2c8d4 })
+    )
+  );
+
   // Checkered Start/Finish Line + Staggered Grid Boxes
   const startPt = curve.getPointAt(0);
   const startTan = curve.getTangentAt(0).normalize();
@@ -427,7 +414,7 @@ function buildTrackSurfaceGroup(curve, segments = 320, halfWidth = 2.0) {
     trackGroup.add(slot);
   }
 
-  // Start/Finish overhead gantry with 5 F1 start light pods
+  // Start/Finish overhead gantry
   const gantry = new THREE.Group();
   const pillarGeo = new THREE.BoxGeometry(0.24, 3.0, 0.24);
   const pillarMat = new THREE.MeshLambertMaterial({ color: 0xd0d4dc });
@@ -453,7 +440,7 @@ function buildTrackSurfaceGroup(curve, segments = 320, halfWidth = 2.0) {
   gantry.lookAt(startPt.clone().add(startTan));
   trackGroup.add(gantry);
 
-  // Parallel Pit Lane, Concrete Pit Wall & Paddock Garage Building
+  // Parallel Pit Wall & Paddock Garage Building
   const pitPts = [];
   for (let p = 0; p <= 16; p++) {
     const t = (0.9 + p * 0.012) % 1;
@@ -465,12 +452,11 @@ function buildTrackSurfaceGroup(curve, segments = 320, halfWidth = 2.0) {
   const pitCurve = new THREE.CatmullRomCurve3(pitPts, false);
   trackGroup.add(
     new THREE.Mesh(
-      new THREE.TubeGeometry(pitCurve, 24, 0.18, 4, false),
+      new THREE.TubeGeometry(pitCurve, 32, 0.18, 4, false),
       new THREE.MeshLambertMaterial({ color: 0xa1a7b3 })
     )
   );
 
-  // Paddock Garage Building behind Pit Wall
   const pitMidPt = curve.getPointAt(0.98);
   const pitMidTan = curve.getTangentAt(0.98).normalize();
   const pitMidSide = new THREE.Vector3().crossVectors(pitMidTan, up).normalize();
@@ -483,26 +469,8 @@ function buildTrackSurfaceGroup(curve, segments = 320, halfWidth = 2.0) {
   garage.lookAt(pitMidPt.x, garagePos.y + 0.72, pitMidPt.z);
   trackGroup.add(garage);
 
-  // Continuous Guardrail Barrier Segments (InstancedMesh)
-  const dummy = new THREE.Object3D();
-  const railCount = 120;
-  const railGeo = new THREE.BoxGeometry(0.14, 0.42, 1.15);
-  const railMat = new THREE.MeshLambertMaterial({ color: 0xc2c8d4 });
-  const railInst = new THREE.InstancedMesh(railGeo, railMat, railCount);
-  for (let i = 0; i < railCount; i++) {
-    const t = i / railCount;
-    const pt = curve.getPointAt(t);
-    const tan = curve.getTangentAt(t).normalize();
-    const side = new THREE.Vector3().crossVectors(tan, up).normalize();
-    const pos = pt.clone().addScaledVector(side, halfWidth + 1.72);
-    dummy.position.set(pos.x, pos.y + 0.22, pos.z);
-    dummy.lookAt(pos.x + tan.x, pos.y + 0.22, pos.z + tan.z);
-    dummy.updateMatrix();
-    railInst.setMatrixAt(i, dummy.matrix);
-  }
-  trackGroup.add(railInst);
-
   // Floodlight Towers (InstancedMesh)
+  const dummy = new THREE.Object3D();
   const towerCount = 20;
   const towerInst = new THREE.InstancedMesh(
     new THREE.BoxGeometry(0.16, 2.5, 0.16),
@@ -574,7 +542,7 @@ function buildTrackSurfaceGroup(curve, segments = 320, halfWidth = 2.0) {
   });
   trackGroup.add(tier1Inst, tier2Inst, roofInst);
 
-  // Trackside Trees (InstancedMesh cones + trunks = 2 draw calls)
+  // Trackside Trees (InstancedMesh)
   const treeCount = 36;
   const trunkInst = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.1, 0.12, 0.7, 6),
@@ -609,22 +577,62 @@ function buildTrackSurfaceGroup(curve, segments = 320, halfWidth = 2.0) {
   return trackGroup;
 }
 
+/**
+ * Finds continuous normalized spline progress [0..1) for a comparison driver
+ * at a given elapsed lap time, interpolating smoothly between samples.
+ */
+function findContinuousProgressForTime(samples, targetTimeSec) {
+  const n = samples.length;
+  if (!n) return 0;
+  for (let i = 0; i < n; i++) {
+    if (samples[i].timeSec >= targetTimeSec) {
+      const prevIdx = Math.max(0, i - 1);
+      const t0 = prevIdx === 0 && i === 0 ? 0 : samples[prevIdx].timeSec;
+      const t1 = samples[i].timeSec;
+      const span = Math.max(0.0001, t1 - t0);
+      const frac = Math.max(0, Math.min(1, (targetTimeSec - t0) / span));
+      return ((prevIdx + frac) / n) % 1;
+    }
+  }
+  return 0.999;
+}
+
 export default function TrackScene3D({
   primary,
   comparison,
   comparisons = [],
   sampleIndex,
+  playing = true,
+  playbackSpeed = 1,
+  onProgressTick,
   colorMode = 'speed',
   cameraPreset = 'overview',
   trackView = false,
   theme = 'dark',
 }) {
   const containerRef = useRef(null);
-  const carsRef = useRef({ primaryCar: null, compareCars: [], ringMesh: null, centeredPts: [] });
   const cameraRef = useRef(null);
   const controlsRef = useRef(null);
-  const sampleIdxRef = useRef(sampleIndex);
-  sampleIdxRef.current = sampleIndex;
+  const playingRef = useRef(playing);
+  const speedRef = useRef(playbackSpeed);
+  const cameraPresetRef = useRef(cameraPreset);
+  const onTickRef = useRef(onProgressTick);
+  const progressRef = useRef(0);
+  const lastExternalIdxRef = useRef(sampleIndex);
+
+  playingRef.current = playing;
+  speedRef.current = playbackSpeed;
+  cameraPresetRef.current = cameraPreset;
+  onTickRef.current = onProgressTick;
+
+  // Sync manual scrubs from slider or charts into continuous 60fps progressRef
+  useEffect(() => {
+    if (!primary?.samples?.length) return;
+    if (Math.abs(sampleIndex - lastExternalIdxRef.current) > 1 || !playing) {
+      progressRef.current = sampleIndex / primary.samples.length;
+    }
+  }, [sampleIndex, playing, primary]);
+
   const activeComparisons = comparisons.length ? comparisons : comparison ? [comparison] : [];
 
   useEffect(() => {
@@ -636,11 +644,15 @@ export default function TrackScene3D({
 
     const isLight = theme === 'light';
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(isLight ? 0xe8e3d9 : 0x131519, 0.0045);
+    scene.fog = new THREE.FogExp2(isLight ? 0xe8e3d9 : 0x131519, 0.0042);
 
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 500);
-    camera.position.set(0, 42, 52);
     cameraRef.current = camera;
+    if (cameraPresetRef.current === 'top') {
+      camera.position.set(0, 68, 0.1);
+    } else {
+      camera.position.set(0, 42, 52);
+    }
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -654,12 +666,11 @@ export default function TrackScene3D({
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
+    controlsRef.current = controls;
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    controlsRef.current = controls;
 
-    // Turf Ground & Grid
     if (trackView) {
       const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(160, 160),
@@ -679,27 +690,25 @@ export default function TrackScene3D({
       scene.add(grid);
     }
 
-    // Natural sky/ground hemisphere + directional light
     scene.add(new THREE.HemisphereLight(0xf8fafc, 0x262930, 0.85));
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
     dirLight.position.set(28, 52, 24);
     scene.add(dirLight);
 
-    // Centered 3D track curve
     const rawPts = primary.samples.map((s) => new THREE.Vector3(s.point[0], s.point[1], s.point[2]));
     const box = new THREE.Box3().setFromPoints(rawPts);
     const center = box.getCenter(new THREE.Vector3());
     const centeredPts = rawPts.map((p) => p.clone().sub(center));
 
-    const curve = new THREE.CatmullRomCurve3(centeredPts, true);
+    const curve = new THREE.CatmullRomCurve3(centeredPts, true, 'catmullrom', 0.5);
 
     if (trackView) {
-      const trackSurface = buildTrackSurfaceGroup(curve, 320, 2.0);
+      const trackSurface = buildTrackSurfaceGroup(curve, 640, 2.0);
       scene.add(trackSurface);
     }
 
-    // Racing line / telemetry tube
-    const tubularSegments = 320;
+    // Smooth 640-segment racing line tube
+    const tubularSegments = 640;
     const tubeRadius = trackView ? 0.12 : 0.42;
     const tubeGeo = new THREE.TubeGeometry(curve, tubularSegments, tubeRadius, 8, true);
 
@@ -727,8 +736,7 @@ export default function TrackScene3D({
     }
     tubeGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
-    const tubeMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-    const trackMesh = new THREE.Mesh(tubeGeo, tubeMat);
+    const trackMesh = new THREE.Mesh(tubeGeo, new THREE.MeshBasicMaterial({ vertexColors: true }));
     if (trackView) trackMesh.position.y = 0.055;
     scene.add(trackMesh);
 
@@ -742,7 +750,6 @@ export default function TrackScene3D({
       scene.add(startFlag);
     }
 
-    // Sector 2 & 3 trackside pylons
     [0.333, 0.666].forEach((tVal, idx) => {
       const sPt = curve.getPointAt(tVal);
       const pylon = new THREE.Mesh(
@@ -753,7 +760,6 @@ export default function TrackScene3D({
       scene.add(pylon);
     });
 
-    // Properly scaled 3D F1 Car Models (never overlap across the 4-unit-wide track)
     const carScale = trackView ? 0.78 : 1.05;
     const primaryCar = createF1CarMesh(primary.driver.color, carScale, 1);
     scene.add(primaryCar);
@@ -775,10 +781,16 @@ export default function TrackScene3D({
     ringMesh.rotation.x = -Math.PI / 2;
     scene.add(ringMesh);
 
-    carsRef.current = { primaryCar, compareCars, ringMesh, centeredPts };
+    const up = new THREE.Vector3(0, 1, 0);
+    const laneOffsets = [-0.65, 0.65, -1.25, 1.25, 0];
+    const yOffset = trackView ? 0.045 : 0.25;
+    const nSamples = primary.samples.length;
+    // Complete 1 lap in ~14 seconds at 1x for crisp, readable 60fps motion
+    const baseLapDurationSec = 14;
 
     let animId;
     let lastTime = performance.now();
+    let lastUiSync = 0;
     let slowFrames = 0;
 
     const animate = (now) => {
@@ -796,8 +808,53 @@ export default function TrackScene3D({
         slowFrames = 0;
       }
 
-      const curSample = primary.samples[sampleIdxRef.current];
-      const wheelSpin = ((curSample?.speed || 180) / 40) * dt * 2.5;
+      if (playingRef.current) {
+        progressRef.current = (progressRef.current + (dt * speedRef.current) / baseLapDurationSec) % 1;
+      }
+
+      const t = progressRef.current;
+      const sampleIdx = Math.floor(t * nSamples) % nSamples;
+
+      // Sync UI telemetry numbers at ~15Hz without causing 60fps React re-render stutter
+      if (now - lastUiSync > 65) {
+        lastUiSync = now;
+        lastExternalIdxRef.current = sampleIdx;
+        onTickRef.current?.(sampleIdx);
+      }
+
+      // Smooth continuous Catmull-Rom spline sampling for primary car
+      const p1 = curve.getPointAt(t);
+      const tan1 = curve.getTangentAt(t).normalize();
+      const side1 = new THREE.Vector3().crossVectors(tan1, up).normalize();
+      const p1Pos = p1.clone().addScaledVector(side1, laneOffsets[0]);
+      const p1Look = p1Pos.clone().add(tan1);
+
+      primaryCar.position.set(p1Pos.x, p1Pos.y + yOffset, p1Pos.z);
+      primaryCar.lookAt(p1Look.x, p1Look.y + yOffset, p1Look.z);
+      ringMesh.position.set(p1Pos.x, p1Pos.y + yOffset + 0.04, p1Pos.z);
+
+      // Smooth continuous interpolation for comparison cars
+      const s0 = primary.samples[sampleIdx];
+      const s1 = primary.samples[(sampleIdx + 1) % nSamples];
+      const subFrac = (t * nSamples) - Math.floor(t * nSamples);
+      const p1Time = s0.timeSec + (s1.timeSec >= s0.timeSec ? (s1.timeSec - s0.timeSec) * subFrac : 0);
+
+      compareCars.forEach(({ car, telemetry: cmp }, cIdx) => {
+        if (!cmp?.samples?.length) return;
+        const cmpT = findContinuousProgressForTime(cmp.samples, p1Time);
+        const p2 = curve.getPointAt(cmpT);
+        const tan2 = curve.getTangentAt(cmpT).normalize();
+        const side2 = new THREE.Vector3().crossVectors(tan2, up).normalize();
+        const lane = laneOffsets[(cIdx + 1) % laneOffsets.length];
+        const cPos = p2.clone().addScaledVector(side2, lane);
+        const cLook = cPos.clone().add(tan2);
+
+        car.position.set(cPos.x, cPos.y + yOffset, cPos.z);
+        car.lookAt(cLook.x, cLook.y + yOffset, cLook.z);
+      });
+
+      // Smooth wheel spin
+      const wheelSpin = ((s0?.speed || 180) / 40) * dt * 2.5;
       primaryCar.userData.wheels?.forEach((w) => {
         w.rotation.x += wheelSpin;
       });
@@ -806,6 +863,14 @@ export default function TrackScene3D({
           w.rotation.x += wheelSpin;
         });
       });
+
+      // Smooth frame-rate-independent Chase Cam damping
+      if (cameraPresetRef.current === 'chase') {
+        const camSmooth = 1 - Math.exp(-8 * dt);
+        controls.target.lerp(p1Pos, camSmooth);
+        const chaseOffset = tan1.clone().multiplyScalar(-8.5).add(new THREE.Vector3(0, 4.2, 0));
+        camera.position.lerp(p1Pos.clone().add(chaseOffset), 1 - Math.exp(-6 * dt));
+      }
 
       controls.update();
       renderer.render(scene, camera);
@@ -829,58 +894,6 @@ export default function TrackScene3D({
       renderer.dispose();
     };
   }, [primary, comparison, comparisons, colorMode, trackView, theme]);
-
-  // Update 3D F1 car positions using track-perpendicular lateral lanes so cars never overlap
-  useEffect(() => {
-    const { primaryCar, compareCars, ringMesh, centeredPts } = carsRef.current;
-    if (!primaryCar || !centeredPts?.length) return;
-
-    const total = centeredPts.length;
-    const up = new THREE.Vector3(0, 1, 0);
-    const idx = Math.max(0, Math.min(total - 1, sampleIndex));
-    const nextIdx = (idx + 1) % total;
-
-    const p1 = centeredPts[idx];
-    const p1Next = centeredPts[nextIdx];
-    const tan1 = p1Next.clone().sub(p1).normalize();
-    const side1 = new THREE.Vector3().crossVectors(tan1, up).normalize();
-    const yOffset = trackView ? 0.045 : 0.25;
-
-    // Lane offsets across the track width (-0.75, +0.75, -1.25, +1.25, 0)
-    const laneOffsets = [-0.65, 0.65, -1.25, 1.25, 0];
-    const p1Pos = p1.clone().addScaledVector(side1, laneOffsets[0]);
-    const p1Look = p1Next.clone().addScaledVector(side1, laneOffsets[0]);
-
-    primaryCar.position.set(p1Pos.x, p1Pos.y + yOffset, p1Pos.z);
-    primaryCar.lookAt(p1Look.x, p1Look.y + yOffset, p1Look.z);
-    ringMesh.position.set(p1Pos.x, p1Pos.y + yOffset + 0.04, p1Pos.z);
-
-    const p1Time = primary.samples[idx].timeSec;
-    compareCars.forEach(({ car, telemetry: cmp }, cIdx) => {
-      if (!cmp?.samples?.length) return;
-      let cmpIdx = cmp.samples.findIndex((s) => s.timeSec >= p1Time);
-      if (cmpIdx === -1) cmpIdx = total - 1;
-      const cmpNextIdx = (cmpIdx + 1) % total;
-      const p2 = centeredPts[cmpIdx];
-      const p2Next = centeredPts[cmpNextIdx];
-      const tan2 = p2Next.clone().sub(p2).normalize();
-      const side2 = new THREE.Vector3().crossVectors(tan2, up).normalize();
-
-      const lane = laneOffsets[(cIdx + 1) % laneOffsets.length];
-      const cPos = p2.clone().addScaledVector(side2, lane);
-      const cLook = p2Next.clone().addScaledVector(side2, lane);
-
-      car.position.set(cPos.x, cPos.y + yOffset, cPos.z);
-      car.lookAt(cLook.x, cLook.y + yOffset, cLook.z);
-    });
-
-    if (cameraPreset === 'chase' && cameraRef.current && controlsRef.current) {
-      const lookTarget = p1Pos.clone();
-      controlsRef.current.target.lerp(lookTarget, 0.22);
-      const chaseOffset = tan1.clone().multiplyScalar(-8.5).add(new THREE.Vector3(0, 4.2, 0));
-      cameraRef.current.position.lerp(lookTarget.clone().add(chaseOffset), 0.14);
-    }
-  }, [sampleIndex, primary, comparison, cameraPreset, trackView]);
 
   useEffect(() => {
     if (!cameraRef.current || !controlsRef.current) return;
